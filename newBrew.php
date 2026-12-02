@@ -16,10 +16,25 @@ foreach ($coffees as $row) {
     $coffeeNames[(int) $row['coffeeId']] = $row['coffeeName'];
 }
 
-// id => name for the fixed method list (ordered by id, so Pour over is first)
+// load methods and their admin-configured defaults (ordered by id, so Pour over is first)
+$methods = [];
 $methodNames = [];
-foreach ($pdo->query('SELECT methodId, methodName FROM tblMethod ORDER BY methodId')->fetchAll() as $row) {
-    $methodNames[(int) $row['methodId']] = $row['methodName'];
+foreach ($pdo->query(
+        'SELECT methodId, methodName, defaultCoffeeGrams, defaultWaterGrams,
+            defaultWaterTemp, defaultGrindSize, defaultBloomTime, defaultTotalSeconds
+     FROM tblMethod
+     ORDER BY methodId'
+)->fetchAll(PDO::FETCH_ASSOC) as $row) {
+    $id = (int) $row['methodId'];
+    $methodNames[$id] = $row['methodName'];
+    $methods[$id] = [
+            'coffeeGrams' => (int) $row['defaultCoffeeGrams'],
+            'waterGrams'  => (int) $row['defaultWaterGrams'],
+            'waterTemp'   => (int) $row['defaultWaterTemp'],
+            'grindSize'   => $row['defaultGrindSize'],
+            'bloomTime'   => (int) $row['defaultBloomTime'],
+            'totalTime'   => formatBrewTime((int) $row['defaultTotalSeconds']),
+    ];
 }
 
 $errors = [];
@@ -55,6 +70,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $today = date('Y-m-d');
 $selectedCoffeeId = (int) ($_POST['coffeeId'] ?? 0);
 $selectedMethodId = (int) ($_POST['methodId'] ?? array_key_first($methodNames));
+$defaults = $methods[$selectedMethodId] ?? reset($methods);
+$grinds = ['Fine', 'Medium-fine', 'Medium', 'Medium-coarse', 'Coarse'];
+$selectedGrind = $_POST['grindSize'] ?? $defaults['grindSize'];
 ?>
 <!doctype html>
 <html lang="en">
@@ -119,38 +137,36 @@ require __DIR__ . '/includes/brewNav.php';
 
             <div class='field'>
                 <label for='coffeeGrams'>Coffee (g)</label>
-                <input type="number" id="coffeeGrams" name="coffeeGrams" value="<?= e($_POST['coffeeGrams'] ?? 15) ?>">
+                <input type="number" id="coffeeGrams" name="coffeeGrams" value="<?= e($_POST['coffeeGrams'] ?? $defaults['coffeeGrams']) ?>">
             </div>
 
             <div class='field'>
                 <label for='waterGrams'>Water (g)</label>
-                <input type='number' id='waterGrams' name='waterGrams' step='1' value='225'>
+                <input type='number' id='waterGrams' name='waterGrams' step='1' value="<?= e($_POST['waterGrams'] ?? $defaults['waterGrams']) ?>">
             </div>
 
             <div class='field'>
                 <label for='waterTemp'>Water temperature (°F)</label>
-                <input type='number' id='waterTemp' name='waterTemp' value='202'>
+                <input type='number' id='waterTemp' name='waterTemp' value="<?= e($_POST['waterTemp'] ?? $defaults['waterTemp']) ?>">
             </div>
 
             <div class='field'>
                 <label for='grindSize'>Grind size</label>
                 <select id='grindSize' name='grindSize'>
-                    <option>Fine</option>
-                    <option>Medium-fine</option>
-                    <option>Medium</option>
-                    <option>Medium-coarse</option>
-                    <option>Coarse</option>
+                    <?php foreach ($grinds as $g) : ?>
+                        <option value="<?= e($g) ?>" <?= $selectedGrind === $g ? 'selected' : '' ?>><?= e($g) ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
 
             <div class='field'>
                 <label for='bloomTime'>Bloom time (seconds)</label>
-                <input type='number' id='bloomTime' name='bloomTime' value='45'>
+                <input type='number' id='bloomTime' name='bloomTime' value="<?= e($_POST['bloomTime'] ?? $defaults['bloomTime']) ?>">
             </div>
 
             <div class='field'>
                 <label for='totalTime'>Total brew time</label>
-                <input type="text" id="totalTime" name="totalTime" value="<?= e($_POST['totalTime'] ?? '3:00') ?>">
+                <input type="text" id="totalTime" name="totalTime" value="<?= e($_POST['totalTime'] ?? $defaults['totalTime']) ?>">
                 <span class='hint'>Minutes and seconds</span>
             </div>
 
@@ -176,5 +192,20 @@ require __DIR__ . '/includes/brewNav.php';
         </div>
     </form>
 </main>
+
+<script>
+    const methodDefaults = <?= json_encode($methods, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+    document.getElementById('methodId').addEventListener('change', function () {
+        const d = methodDefaults[this.value];
+        if (!d) return;
+        document.getElementById('coffeeGrams').value = d.coffeeGrams;
+        document.getElementById('waterGrams').value = d.waterGrams;
+        document.getElementById('waterTemp').value = d.waterTemp;
+        document.getElementById('grindSize').value = d.grindSize;
+        document.getElementById('bloomTime').value = d.bloomTime;
+        document.getElementById('totalTime').value = d.totalTime;
+    });
+</script>
+
 </body>
 </html>

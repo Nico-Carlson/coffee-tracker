@@ -2,8 +2,8 @@
 
 /*
  * brew section navbar
- * set $activePage before requiring this file:
- *   $activePage = 'history' | 'new' | 'coffees' | 'metrics';
+* set $activePage before requiring this file:
+ *   $activePage = 'history' | 'new' | 'coffees' | 'metrics' | 'admin';
  *   require __DIR__ . '/includes/brewNav.php';
  *
  * NOTE: links are relative to the PAGE being viewed (not to this file),
@@ -19,6 +19,9 @@ $activePage = $activePage ?? '';
         <a href="newBrew.php" <?= $activePage === 'new' ? 'aria-current="page"' : '' ?>>New brew</a>
         <a href="coffees.php" <?= $activePage === 'coffees' ? 'aria-current="page"' : '' ?>>Coffees</a>
         <a href="metrics.php" <?= $activePage === 'metrics' ? 'aria-current="page"' : '' ?>>Metrics</a>
+        <?php if (!empty($_SESSION['isAdmin'])): ?>
+            <a href="admin.php" <?= $activePage === 'admin' ? 'aria-current="page"' : '' ?>>Admin</a>
+        <?php endif; ?>
     </div>
 
     <div class="brew-side">

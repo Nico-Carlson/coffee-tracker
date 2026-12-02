@@ -10,3 +10,14 @@ function requireLogin(string $toRoot = ''): void
         exit();
     }
 }
+
+function requireAdmin(string $toRoot = ''): void
+{
+    requireLogin($toRoot);
+
+    if (empty($_SESSION['isAdmin'])) {
+        $_SESSION['errMessage'] = '<h3>Admin access required.</h3>';
+        header('Location: ' . $toRoot . 'errors.php');
+        exit();
+    }
+}
