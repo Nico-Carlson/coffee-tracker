@@ -1,16 +1,19 @@
 # Pour-Over Coffee Tracker
 
-A lightweight web application built with vanilla PHP, MySQL/MariaDB, and custom CSS to log coffees, dial in brew parameters, and track pour-over brew history.
+A web application built with vanilla PHP, MySQL/MariaDB, and custom CSS to log coffees, dial in brew parameters, and track brew history across seven brew methods.
 
 ---
 
 ## Features
 
-- **Bean Management:** Track bean names, roasters, roast profiles (Light, Medium, Dark), processing methods, and tasting notes.
-- **Brew Logging:** Log doses (grams), water weight, water temperatures (°F), grind sizes, bloom duration, and brew duration.
-- **Brew History & Ratings:** Review past extractions sorted by date, edit previous entries, and score brews on a 1–5 scale.
-- **User Authentication:** Password hashing using standard Bcrypt (`PASSWORD_BCRYPT`, cost factor 12) with session-based route protection.
-- **Responsive UI:** CSS Grid and Flexbox layout styled with modern typography and full accessibility support.
+- **Bean Management:** Add and delete coffees with roaster, roast level, process, tasting notes, and an optional bag photo.
+- **Brew Logging:** Record method, dose, water weight, water temperature (°F), grind size, bloom time, total time, rating (1–5), and notes.
+- **Brew History:** Review, edit, and delete past brews.
+- **Metrics Dashboard:** Brew count, average rating, brew ratio, and flow rate, broken down by roast and by coffee, with a date range filter.
+- **Admin Settings:** Admins set the default brew values for each method.
+- **Images in the Database:** Bag photos are validated, resized with PHP GD, stored as BLOBs, and served only to their owner.
+- **Security:** Bcrypt password hashing, prepared statements, output escaping, and CSRF tokens on state-changing forms.
+- **Responsive UI:** Layouts for desktop, tablet, and phone.
 
 ---
 
