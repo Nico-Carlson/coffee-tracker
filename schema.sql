@@ -65,3 +65,14 @@ CREATE TABLE IF NOT EXISTS `tblCoffeeImage` (
   UNIQUE KEY `uq_coffee_image` (`coffeeId`),
   CONSTRAINT `fk_coffee_image_coffee` FOREIGN KEY (`coffeeId`) REFERENCES `tblCoffee` (`coffeeId`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `tblMethod`
+    (`methodId`, `methodName`, `defaultCoffeeGrams`, `defaultWaterGrams`, `defaultWaterTemp`, `defaultGrindSize`, `defaultBloomTime`, `defaultTotalSeconds`)
+VALUES
+    (1, 'Pour over', 15, 225, 202, 'Medium-fine', 45, 180),
+    (2, 'French press', 30, 450, 200, 'Coarse', 30, 240),
+    (3, 'AeroPress', 15, 200, 195, 'Medium-fine', 0, 120),
+    (4, 'Espresso', 18, 36, 200, 'Fine', 0, 30),
+    (5, 'Moka pot', 20, 200, 205, 'Fine', 0, 240),
+    (6, 'Cold brew', 60, 600, 100, 'Coarse', 0, 720),
+    (7, 'Automatic drip', 30, 500, 200, 'Medium', 0, 300);
