@@ -1,3 +1,4 @@
+```markdown
 # Devlog for Coffee Tracker
 
 ## Goal
@@ -10,7 +11,7 @@
 
 ## Features
 
-- create users, log in/out, add/delete different beans, add/delete different brews, view brew history
+- create users, log in/out, add/delete different beans (with optional bag photos), add/edit/delete different brews, view brew history, view brew metrics, admin per-method default settings
 
 ## How to work with me (instructions for any assistant)
 
@@ -53,33 +54,42 @@
 - `~/main-vault/School/Web-Programming/wp` is a symlink to `/opt/lampp/htdocs/wp`,
   a real folder in the new XAMPP install. Nothing needed changing.
 - Database changes are applied by hand in phpMyAdmin from files in
-  `database/migrations/` (numbered, run in order). `schema.sql` is the older
-  full schema and does NOT yet match the live database (column order differs
-  and it lacks `coffeeId` on `tblBrew`). Regenerate it from the live DB.
+  `database/migrations/` (numbered, run in order). Regenerate `schema.sql` from
+  the live DB after migrations.
 - LazyVim shows PSR-12 style warnings. Follow them: function braces on their own
   line, braces on every `if`, spaces around operators and after casts.
 
 ## Code map
 
 - Root pages: `index`, `login`, `logout`, `newUser`, `coffees`, `newBrew`,
-  `editBrew`, `brewHistory`, `errors`. `delete/` holds the two delete
-  handlers. `includes/` holds `db_connect.php` (git-ignored; template is
-  `db_connect.example.php`), `auth.php`, `helpers.php`, and the nav files.
+  `editBrew`, `brewHistory`, `metrics`, `admin`, `image`, `errors`. `delete/`
+  holds the two delete handlers. `includes/` holds `db_connect.php`
+  (git-ignored; template is `db_connect.example.php`), `auth.php`, `helpers.php`,
+  and the nav files (`brewNav.php`, `signInNav.php`).
+- `includes/auth.php`: `requireLogin()`, `requireAdmin()` (checks
+  `!empty($_SESSION['isAdmin'])`).
 - `includes/helpers.php`: `post()`, `e()` (escape output, use it for all echo),
   `parseBrewTime()`, `formatBrewTime()`, `readBrewInput()` (validates the brew
-  form, returns `[params, errors]`; takes the list of the user's coffee IDs).
-- Tables: `tblUser`, `tblCoffee` (unique per user + name), `tblBrew`
-  (`coffeeId` FK to `tblCoffee`, `ON DELETE CASCADE`).
+  form, returns `[params, errors]`), `csrfToken()`, `csrfField()`, `csrfValid()`,
+  `prepareBagImage()` (validates MIME via `finfo`, resizes with GD to <= 1000 px
+  wide, re-encodes JPEG at quality 82, enforces < 900 KB).
+- Tables: `tblUser` (includes `isAdmin`), `tblCoffee` (unique per user + name),
+  `tblMethod` (lookup table with per-method brew defaults), `tblBrew`
+  (`coffeeId` FK to `tblCoffee` `ON DELETE CASCADE`, `methodId` FK to
+  `tblMethod` `ON DELETE RESTRICT`), `tblCoffeeImage` (1:1 `coffeeId` FK to
+  `tblCoffee` `ON DELETE CASCADE`, stores `MEDIUMBLOB`).
 
 ## Conventions and gotchas
 
 - PDO prepared statements everywhere; every query on user data has
   `userID = :uid` in the WHERE.
 - PDO can return IDs as strings. Cast to int before any strict `in_array`.
-- Deleting a coffee also deletes its brews (cascade). The confirm dialog on
-  the Coffees page must say so (not done yet).
+- Deleting a coffee also deletes its brews and bag image (`ON DELETE CASCADE`).
 - `declare(strict_types=1)` is not enabled yet: `formatBrewTime(?int)` can
   receive numeric strings from PDO. Add it after checking every caller.
+- MariaDB `max_allowed_packet` is `1048576` (1 MB) while PHP `upload_max_filesize`
+  and `post_max_size` are `40M`. Any blob stored in MariaDB must stay under
+  900 KB after compression so packet overhead never trips an insert failure.
 - Git: one descriptive branch per piece of work; commit after each working
   step; merge to `main` with `--no-ff` when a branch is done; tag each
   finished milestone before deleting a branch. Do not merge a schema change
@@ -100,7 +110,8 @@
 - Git: one descriptive branch per piece of work; commit after each working
   step; merge with `git merge --no-ff -m "<message>" <branch>`; tag
   milestones before deleting the branch. Tags so far:
-  `brews-linked-by-coffee-id`, `utf8mb4-schema-cleanup`.
+  `brews-linked-by-coffee-id`, `utf8mb4-schema-cleanup`, `style-security-review`,
+  `csrf-protection`, `brew-methods`, `admin-settings`.
 - Schema changes go in numbered files in `database/migrations/`, run by hand in
   phpMyAdmin. The matching code must change in the same sitting: do not test
   between the two (a NOT NULL column briefly broke inserts once).
@@ -112,15 +123,21 @@
 
 ## Demo talking points (for the 2-minute video)
 
-- Normalized relational model: brews reference coffees by foreign key, with
-  `ON DELETE CASCADE`; the history page and brew counts use JOINs.
-- Migrations as version-controlled SQL; `schema.sql` regenerated from the live DB.
+- Normalized relational model: brews reference coffees and methods by foreign key
+  (`ON DELETE CASCADE` for coffees/images, `ON DELETE RESTRICT` for methods);
+  the history page, brew counts, and image flags use JOINs.
+- Migrations as version-controlled SQL (`001`–`010`); `schema.sql` regenerated
+  from the live DB.
 - PDO prepared statements (real, not emulated), `userID` scoping on every query,
-  output escaped with `e()`, input validated in one function (`readBrewInput`).
+  output escaped with `e()`, input validated in dedicated helpers (`readBrewInput`,
+  `prepareBagImage`).
+- Role-based admin settings (`isAdmin`, `requireAdmin()`) that drive live default
+  values on the New Brew form.
+- Binary image uploads validated with `finfo`, downscaled via PHP GD to respect
+  MariaDB's 1 MB `max_allowed_packet`, and served through an authenticated
+  `image.php` endpoint with `X-Content-Type-Options: nosniff`.
 - utf8mb4 end to end (tables and connection).
-- Found and fixed a real bug during the refactor: the delete-coffee warning
-  claimed brews would stay, which stopped being true after the cascade.
-- Honest "next" list: Docker with a pinned PHP, CI, metrics dashboard, API.
+- Honest "next" list: Docker with a pinned PHP 8.5, CI, HEIC conversion, JSON API.
 - Metrics computed in SQL (aggregates, GROUP BY, JOIN) with a whitelisted date filter.
 
 ## Status
@@ -129,33 +146,34 @@
 - [x] New/edit brew, brew history and coffees pages use `coffeeId` (JOINs)
 - [x] Tables on utf8mb4; PDO connection on utf8mb4 with explicit options
 - [x] `schema.sql` regenerated from the live database
-- [x] Demo-data seeder (`database/seeds/DemoSeeder.php`), see Next steps
+- [x] Demo-data seeder (`database/seeds/DemoSeeder.php`)
 - [x] Style/security review: all files reviewed (see the 2026-11-09 entry)
 - [x] CSRF tokens on every state-changing POST form, plus `SameSite=Lax`
       (merged, tagged `csrf-protection`, 2026-11-10)
-- [ ] More brew methods and saved recipes (branch `brew-methods`, in progress):
-  `tblMethod`, `tblBrew.methodId`, new/edit forms, history Method column and
-  seeder done; NOT NULL + foreign key (007), recipes and metrics by method
-  still to do
+- [x] Brew methods lookup table, NOT NULL + FK constraint (migrations `006`–`007`),
+      new/edit forms, history Method column, and seeder (merged, tagged `brew-methods`)
+- [x] Admin sign-in + settings page (`isAdmin` on `tblUser`, `requireAdmin()`,
+      per-method defaults on `tblMethod`, dynamic prefill in `newBrew.php`,
+      migrations `008`–`009`; merged, tagged `admin-settings`, 2026-12-02)
+- [x] Images in the DB: `tblCoffeeImage` (migration `010`), `image.php?id=`,
+      `prepareBagImage()` GD resize/compression, `coffees.php` transactional
+      upload and card display (branch `coffee-images`, ready to merge)
 - [ ] Replace browser `confirm()` popups with a styled `<dialog>` modal (keep the
       cascade warning on coffee delete)
 - [ ] `declare(strict_types=1)` after checking callers (PDO ints vs `?int` params)
 - [x] Metrics dashboard: KPI cards, by roast, by coffee, date range filter
       (by process and charts not done)
 - [ ] Router and repositories (MVC), JSON API, async search
-- [ ] Docker (PHP 8.4 pinned) + clean-install test of `schema.sql`; CI with
+- [ ] Docker (PHP 8.5 pinned) + clean-install test of `schema.sql`; CI with
       PHPStan and PHP-CS-Fixer
 - [ ] README refresh and new screenshots (`docs/screenshots` are from before
       the refactor); demo video
-- [ ] Images in the DB: one photo of the coffee bag per coffee (decided: bag
-    only, not brews). Plan: separate `tblCoffeeImage` (unique `coffeeId`,
-    `mimeType`, `byteSize`, MEDIUMBLOB `data`) so blobs stay out of normal
-    coffee queries; `image.php?id=` serves it after a `userID` ownership check.
-- [ ] Admin sign-in + settings page (`isAdmin` on `tblUser`, `requireAdmin()`)
 - [ ] Check the course rubric and add anything else it requires
 
 ## Future features
 
+- Optional HEIC/HEIF conversion if CLI tools (`heif-convert` / `magick`) are added.
+- Replace or remove an existing coffee bag photo without deleting the coffee.
 - Change the favicon to a coffee-themed icon.
 - Transition to a mobile app (the JSON API is the first step).
 - Optional schema tightening: `roast` as ENUM, drop NOT NULL on optional text
@@ -164,30 +182,68 @@
   server-side with `?sort=` and `?dir=` mapped through a whitelist array to a
   fixed `ORDER BY` fragment, since column names cannot be bound parameters.
 - Optional: fix or delete the early test brews with implausible `totalSeconds`.
-- Per-method defaults and grind options (espresso: finer, shorter; cold brew:
-  coarser, hours not minutes), so the form suits the chosen method.
 
 ## Next steps (in order)
 
-1. Pre-check, then migration `007`; regenerate `schema.sql`; merge
-   `brew-methods` with `--no-ff` and tag it.
-2. `isAdmin` column + `requireAdmin()`; admin page with per-method defaults
-   (dose, water, temp, bloom, grind) stored on `tblMethod` or a settings
-   table; `newBrew.php` prefills from them. Other admin ideas: manage the method
-   list with an `isActive` flag, site settings (app name, default dashboard
-   range, max upload size), user management.
-3. Coffee bag image upload (`tblCoffeeImage`, `image.php`). Validate with
-   `finfo` (JPEG/PNG/WebP), cap the size, use `enctype="multipart/form-data"`
-   and `csrfField()`. Check `upload_max_filesize`, `post_max_size` and
-   MySQL `max_allowed_packet` first, since any can silently cap uploads.
-4. Rubric check, README refresh and screenshots.
-5. Recipes, metrics by method, Docker, CI, router/API (only if time allows).
+1. Regenerate `schema.sql` (including `tblCoffeeImage`), commit on `coffee-images`,
+   merge into `main` with `--no-ff`, and tag `coffee-images`.
+2. Rubric check, README refresh and updated screenshots.
+3. Demo video recording (2 minutes).
+4. Recipes, metrics by method, Docker (PHP 8.5), CI, router/API (only if time allows).
 
 - New chat: paste this file first, plus the file being edited.
 
 ## Changelog
 
-### 2026-12-02: Method column and seeder (branch `brew-methods`, not merged yet)
+### 2026-12-02: Coffee bag images (branch `coffee-images`, ready to merge)
+
+- **Schema (`010_add_coffee_images.sql`):** added `tblCoffeeImage` (`imageId`,
+  `coffeeId` UNIQUE FK to `tblCoffee` `ON DELETE CASCADE`, `mimeType`,
+  `byteSize`, `imageData` `MEDIUMBLOB`, `uploadedAt`). Separate table keeps
+  blobs out of normal `tblCoffee` queries.
+- **Image endpoint (`image.php`):** requires `requireLogin()`, validates `?id=`,
+  joins `tblCoffeeImage` to `tblCoffee` with `WHERE c.userID = :uid`, checks
+  MIME whitelist (`image/jpeg`, `image/png`, `image/webp`), sends
+  `Content-Type`, `Content-Length`, `X-Content-Type-Options: nosniff`, and
+  `Cache-Control: private, max-age=3600`.
+- **Upload & GD compression (`includes/helpers.php`, `coffees.php`):**
+  `prepareBagImage()` accepts JPEG/PNG/WebP up to 15 MB, verifies MIME via
+  `finfo`, downscales images wider than 1000 px with GD, re-encodes as JPEG
+  (quality 82), and enforces a 900 KB limit so inserts stay below MariaDB's
+  `max_allowed_packet` (`1048576`). `coffees.php` inserts the coffee and
+  optional image inside a PDO transaction and renders `<img class="bag-photo">`
+  when `MAX(i.imageId) IS NOT NULL`.
+- **CSS (`assets/coffee.css`):** added `.bag-photo` (`aspect-ratio: 4 / 3`,
+  `object-fit: cover`) and updated `.bag` grid areas for desktop, tablet
+  (`<= 900px`), and phone (`<= 600px`).
+- **Gotchas:**
+  - `max_allowed_packet` is 1 MB while PHP allows 40 MB uploads; server-side GD
+    downscaling is required for phone photos.
+  - Missing `enctype="multipart/form-data"` on the `coffees.php` form caused
+    `$_FILES['bagImage']` to arrive empty until fixed.
+  - Putting the file input inside the coffee-card `foreach` rendered a file
+    picker on every card instead of the `Add a coffee` form.
+
+### 2026-12-02: Admin role and per-method brew defaults (branch `admin-settings`, merged)
+
+- **Schema (`008_add_admin_role.sql`, `009_add_method_defaults.sql`):** added
+  `isAdmin TINYINT(1) NOT NULL DEFAULT 0` to `tblUser` and six default columns
+  (`defaultCoffeeGrams`, `defaultWaterGrams`, `defaultWaterTemp`,
+  `defaultGrindSize`, `defaultBloomTime`, `defaultTotalSeconds`) to `tblMethod`,
+  seeded with method-appropriate defaults for all 7 methods.
+- **Auth & Nav (`login.php`, `includes/auth.php`, `includes/brewNav.php`):**
+  `login.php` stores `(int) $user['isAdmin']` in `$_SESSION['isAdmin']`;
+  `requireAdmin()` redirects non-admins to `errors.php`; `brewNav.php` shows
+  the `Admin` link only when `!empty($_SESSION['isAdmin'])`.
+- **Admin page & New Brew prefill (`admin.php`, `newBrew.php`):** `admin.php`
+  lets admins edit and validate each method's defaults with CSRF protection.
+  `newBrew.php` loads all method defaults from `tblMethod`, prefills the form
+  on load (preserving `$_POST` on validation errors), and swaps defaults live
+  via JS when `#methodId` changes.
+- **Merged & tagged:** `admin-settings` merged into `main` (`490a0b5`), tagged
+  `admin-settings`.
+
+### 2026-12-02: Method column and seeder (branch `brew-methods`)
 
 - **Done:** `brewHistory.php` JOINs `tblMethod` and shows a Method column
   (empty-state `colspan` is now 10). `DemoSeeder.php` writes `methodId` from a
@@ -197,20 +253,15 @@
 - **Mobile pass (separate commit):** `coffee.css` restyled for phones; the
   history table cells got `data-label` attributes, a `viewport-fit=cover` meta
   tag and an empty-state row. Commits: `2f30749` (CSS), `63f8e9a` (Method column).
-- **Next:** pre-check, then migration `007` (`methodId` NOT NULL + FK
-  `fk_brew_method`, ON DELETE RESTRICT). Pre-check query: count brews with
-  NULL `methodId` (want 0) and compare `COLUMN_TYPE` of `tblBrew.methodId` and
-  `tblMethod.methodId` (must be identical or the FK fails). Run 007 in one sitting.
+- **Completed:** migration `007` (`methodId` NOT NULL + FK `fk_brew_method`,
+  `ON DELETE RESTRICT`), regenerated `schema.sql`, merged and tagged `brew-methods`.
 - **Gotchas:**
   - Run git commands from inside the repo; outside it `git diff` just prints usage.
   - `git diff` opens a pager, so press `q`, or use `git --no-pager diff`.
   - A stray `tyles"` file appeared from a bad paste (a redirect). It held
     pasted diff output. Delete it with `rm 'tyles"'` if it's still there.
-  - Espresso and cold brew seeded brews still carry pour-over grind, time and
-    ratio values. The per-method defaults idea fixes this and doubles as an
-    admin setting.
 
-### 2026-11-10: Brew methods (branch `brew-methods`, not merged yet)
+### 2026-11-10: Brew methods (branch `brew-methods`)
 
 - **Decision:** a fixed shared list of methods (lookup table), not user-defined.
   Seeded: Pour over (1), French press (2), AeroPress (3), Espresso (4), Moka
@@ -226,11 +277,6 @@
   show a Method dropdown and write `methodId`.
 - **Gotcha:** with `EMULATE_PREPARES => false`, PDO throws on a bound parameter
   the SQL does not use, so `helpers.php` and both pages had to change together.
-- **Known breakage to fix before 007:** `database/seeds/DemoSeeder.php` inserts
-  into `tblBrew` without `methodId`. After 007 it will fail.
-- **Still open:** `brewHistory.php` does not show the method yet; the grind list
-  (Fine to Coarse) and the form defaults (15 g / 225 g / 202 °F / 45 s bloom)
-  are pour-over values and do not suit espresso or cold brew.
 
 ### 2026-11-10: CSRF tokens, part 2 (branch `csrf-tokens`)
 
@@ -493,4 +539,6 @@
   `information_schema` lists both `fk_brew_coffee` and `fk_brew_user`.
 - **Still open:**
   - The live database's column order differs from `schema.sql`, so
-    `schema.sql` needs to be regenerated from the real database.
+    `schema.sql` needs to be regenerated from the real database.[cite: 8]
+
+```

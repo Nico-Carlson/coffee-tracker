@@ -25,23 +25,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Pick a roast level.';
     }
 
+    $imageUpload = null;
+    if (isset($_FILES['bagImage']) && $_FILES['bagImage']['error'] !== UPLOAD_ERR_NO_FILE) {
+        [$imageUpload, $imgError] = prepareBagImage($_FILES['bagImage']);
+        if ($imgError !== null) {
+            $errors[] = $imgError;
+        }
+    }
+
     if (!$errors) {
         try {
+            $pdo->beginTransaction();
             $stmt = $pdo->prepare(
-                'INSERT INTO tblCoffee (userID, coffeeName, roaster, roast, process, notes)
+                    'INSERT INTO tblCoffee (userID, coffeeName, roaster, roast, process, notes)
                  VALUES (:uid, :coffeeName, :roaster, :roast, :process, :notes)'
             );
             $stmt->execute([
-                ':uid'        => $_SESSION['userID'],
-                ':coffeeName' => $coffeeName,
-                ':roaster'    => post('roaster'),
-                ':roast'      => $roast,
-                ':process'    => post('process'),
-                ':notes'      => post('notes'),
+                    ':uid'        => $_SESSION['userID'],
+                    ':coffeeName' => $coffeeName,
+                    ':roaster'    => post('roaster'),
+                    ':roast'      => $roast,
+                    ':process'    => post('process'),
+                    ':notes'      => post('notes'),
             ]);
+
+            if ($imageUpload !== null) {
+                $newCoffeeId = (int) $pdo->lastInsertId();
+                $imgStmt = $pdo->prepare(
+                        'INSERT INTO tblCoffeeImage (coffeeId, mimeType, byteSize, imageData)
+                     VALUES (:coffeeId, :mimeType, :byteSize, :imageData)'
+                );
+                $imgStmt->bindValue(':coffeeId', $newCoffeeId, PDO::PARAM_INT);
+                $imgStmt->bindValue(':mimeType', $imageUpload['mimeType'], PDO::PARAM_STR);
+                $imgStmt->bindValue(':byteSize', $imageUpload['byteSize'], PDO::PARAM_INT);
+                $imgStmt->bindValue(':imageData', $imageUpload['imageData'], PDO::PARAM_LOB);
+                $imgStmt->execute();
+            }
+
+            $pdo->commit();
             header('Location: coffees.php');
             exit();
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             if ($e->getCode() == 23000) {
                 $errors[] = 'You already have a coffee with that name.';
             } else {
@@ -57,10 +84,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ---------- LIST this user's coffees (brew count comes from one JOIN, not a query per card) ----------
 try {
     $stmt = $pdo->prepare(
-        'SELECT c.coffeeId, c.coffeeName, c.roaster, c.roast, c.process, c.notes,
-                COUNT(b.brewID) AS brewCount
+            'SELECT c.coffeeId, c.coffeeName, c.roaster, c.roast, c.process, c.notes,
+                COUNT(b.brewID) AS brewCount,
+                MAX(i.imageId) IS NOT NULL AS hasImage
          FROM tblCoffee c
          LEFT JOIN tblBrew b ON b.coffeeId = c.coffeeId
+         LEFT JOIN tblCoffeeImage i ON i.coffeeId = c.coffeeId
          WHERE c.userID = :uid
          GROUP BY c.coffeeId
          ORDER BY c.coffeeName'
@@ -112,6 +141,10 @@ require __DIR__ . '/includes/brewNav.php';
                 <p class="roaster"><?= e($c['roaster']) ?></p>
             </div>
 
+            <?php if (!empty($c['hasImage'])) : ?>
+                <img class="bag-photo" src="image.php?id=<?= (int) $c['coffeeId'] ?>" alt="<?= e($c['coffeeName']) ?> bag">
+            <?php endif; ?>
+
             <dl class="bag-meta">
                 <div><dt>Roast</dt><dd><?= e($c['roast']) ?></dd></div>
                 <div><dt>Process</dt><dd><?= e($c['process']) ?></dd></div>
@@ -144,7 +177,7 @@ require __DIR__ . '/includes/brewNav.php';
                     </ul></div>
             <?php endif; ?>
 
-            <form class="panel" action="coffees.php" method="POST">
+            <form class="panel" action="coffees.php" method="POST" enctype="multipart/form-data">
                 <?= csrfField() ?>
                 <div class="form-grid">
                     <div class="field">
@@ -169,6 +202,11 @@ require __DIR__ . '/includes/brewNav.php';
                     <div class="field">
                         <label for="process">Process</label>
                         <input type="text" id="process" name="process" placeholder="Washed">
+                    </div>
+
+                    <div class="field wide">
+                        <label for="bagImage">Bag photo (optional, JPEG/PNG/WebP up to 15 MB)</label>
+                        <input type="file" id="bagImage" name="bagImage" accept="image/jpeg,image/png,image/webp">
                     </div>
 
                     <div class="field wide">
