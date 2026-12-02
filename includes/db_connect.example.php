@@ -2,10 +2,10 @@
 
 $dbStatus = "";
 
-$host = '127.0.0.1';
-$db   = 'coffee_tracker';
-$user = 'your_username';
-$pass = 'your_password';
+$host = getenv('DB_HOST') ?: '127.0.0.1';
+$db   = getenv('DB_NAME') ?: 'coffee_tracker';
+$user = getenv('DB_USER') ?: 'your_username';
+$pass = getenv('DB_PASS') ?: 'your_password';
 $charset = 'utf8mb4';
 
 $dsn = "mysql:host=$host;dbname=$db;charset=$charset";
