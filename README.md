@@ -42,26 +42,34 @@ A web application built with vanilla PHP, MySQL/MariaDB, and custom CSS to log c
 
 ```text
 ├── assets/
-│   └── coffee.css              # Custom responsive stylesheet
+│   └── coffee.css              # Responsive stylesheet
+├── database/
+│   ├── migrations/             # Numbered SQL migrations
+│   └── seeds/DemoSeeder.php    # Demo data (CLI only)
 ├── delete/
 │   ├── deleteBrew.php          # Brew deletion handler
 │   └── deleteCoffee.php        # Coffee deletion handler
+├── docs/screenshots/           # README images
 ├── includes/
-│   ├── auth.php                # Session authentication checks
-│   ├── brewNav.php             # Authenticated navigation bar
+│   ├── auth.php                # Login and admin checks
+│   ├── brewNav.php             # Logged-in navigation
 │   ├── db_connect.example.php  # Database connection template
-│   ├── helpers.php             # Input validation, sanitization, formatters
-│   └── signInNav.php           # Guest/Public navigation bar
-├── brewHistory.php             # Full user brew log
-├── coffees.php                 # Coffee inventory & creation
-├── editBrew.php                # Brew modification form
-├── errors.php                  # Global error display
+│   ├── helpers.php             # Validation, escaping, CSRF, image processing
+│   └── signInNav.php           # Guest navigation
+├── admin.php                   # Per-method brew defaults (admins)
+├── brewHistory.php             # Brew log
+├── coffees.php                 # Coffee list and creation
+├── editBrew.php                # Edit a brew
+├── errors.php                  # Error page
+├── image.php                   # Serves bag photos to their owner
 ├── index.php                   # Landing page
-├── login.php                   # Authentication login form
-├── logout.php                  # Session termination
-├── newBrew.php                 # Pour-over parameter entry form
-├── newUser.php                 # User registration form
-├── schema.sql                  # Database table definitions
+├── login.php                   # Log in
+├── logout.php                  # Log out
+├── metrics.php                 # Metrics dashboard
+├── newBrew.php                 # New brew form
+├── newUser.php                 # Registration
+├── schema.sql                  # Tables and brew method seed data
+├── DEVLOG.md                   # Decisions and gotchas
 └── README.md
 ```
 
