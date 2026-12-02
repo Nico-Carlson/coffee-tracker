@@ -10,3 +10,5 @@ RUN printf 'upload_max_filesize=16M\npost_max_size=20M\nmemory_limit=256M\n' \
 > /usr/local/etc/php/conf.d/app.ini
 
 COPY . /var/www/html/
+
+RUN cp /var/www/html/includes/db_connect.example.php /var/www/html/includes/db_connect.php

@@ -1,0 +1,12 @@
+.git
+.gitignore
+.dockerignore
+.php-cs-fixer*
+includes/db_connect.php
+Dockerfile
+compose.yaml
+.env
+database
+docs
+*.md
+schema.sql
