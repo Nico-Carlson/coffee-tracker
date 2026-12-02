@@ -73,41 +73,48 @@ A web application built with vanilla PHP, MySQL/MariaDB, and custom CSS to log c
 └── README.md
 ```
 
-# Setup & Installation
+## Setup
 
-1. Clone the repository
-Bash
+Requires PHP 8.x with the `pdo_mysql`, `gd` and `fileinfo` extensions, and MySQL or MariaDB.
 
-```
-git clone [https://github.com/](https://github.com/)<your-username>/coffee-tracker.git
+1. Clone the repository:
+
+```bash
+git clone https://github.com/Nico-Carlson/coffee-tracker.git
 cd coffee-tracker
 ```
 
-2. Configure the database
+2. Create the database and load the schema:
 
-Import schema.sql into your MySQL/MariaDB server:
-```Bash
-mysql -u root -p < schema.sql
+```bash
+mysql -u root -p -e "CREATE DATABASE wp_miniSite CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+mysql -u root -p wp_miniSite < schema.sql
 ```
 
-3. Set up database credentials
+3. Copy the connection template, then edit it with your database name, user and password:
 
-Copy the template configuration file:
-```Bash
+```bash
 cp includes/db_connect.example.php includes/db_connect.php
 ```
 
-Open includes/db_connect.php in your text editor and update your host, database name, user, and password:
-PHP
+4. Start the server and open <http://localhost:8000>:
 
-$host     = '127.0.0.1';
-$dbName   = 'wp_miniSite'; // Or your local database name
-$user     = 'your_db_user';$password = 'your_db_password';
-
-4. Run the application
-
-Start the built-in PHP development server:
-```Bash
+```bash
 php -S localhost:8000
 ```
-Navigate to http://localhost:8000 in your web browser.
+
+With XAMPP on Linux, use `/opt/lampp/bin/mysql` and `/opt/lampp/bin/php`.
+
+### Optional
+
+Load demo data (creates the user `demo` with password `demo-password-123`; local use only):
+
+```bash
+php database/seeds/DemoSeeder.php
+```
+
+Make a registered user an admin, then log in again:
+
+```sql
+UPDATE tblUser SET isAdmin = 1 WHERE username = 'your_username';
+```
