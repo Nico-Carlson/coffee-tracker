@@ -83,14 +83,15 @@ try {
     ];
 
     $brewStmt = $pdo->prepare(
-        'INSERT INTO tblBrew (userID, coffeeId, coffeeGrams, waterGrams, brewDate, waterTemp,
+        'INSERT INTO tblBrew (userID, coffeeId, methodId, coffeeGrams, waterGrams, brewDate, waterTemp,
                               grindSize, bloomTime, totalSeconds, rating, brewNotes)
-         VALUES (:userID, :coffeeId, :coffeeGrams, :waterGrams, :brewDate, :waterTemp,
+         VALUES (:userID, :coffeeId, :methodId, :coffeeGrams, :waterGrams, :brewDate, :waterTemp,
                  :grindSize, :bloomTime, :totalSeconds, :rating, :brewNotes)'
     );
 
     $names = array_keys($coffeeIds);
     $brewCount = 60;
+    $methodCycle = [1, 1, 1, 1, 2, 3, 4, 5, 6, 7];
     for ($i = 0; $i < $brewCount; $i++) {
         $name = $names[mt_rand(0, count($names) - 1)];
         $roast = $roastOf[$name];
@@ -101,6 +102,7 @@ try {
         $brewStmt->execute([
             ':userID'       => $userId,
             ':coffeeId'     => $coffeeIds[$name],
+            ':methodId'     => $methodCycle[$i % count($methodCycle)],
             ':coffeeGrams'  => $grams,
             ':waterGrams'   => (int) round($grams * mt_rand(150, 170) / 10),
             ':brewDate'     => date('Y-m-d', strtotime('-' . mt_rand(0, 89) . ' days')),

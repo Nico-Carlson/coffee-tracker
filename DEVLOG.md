@@ -29,11 +29,12 @@
 
 ## Context
 
-- Purpose: portfolio project for an internship application to OVO Talent LLC,
-  a Miami creator-marketing agency. Their software is an internal CRM
-  (crm.ovotalent.com) built around relational data, deal pipelines, and
-  state tracking. Goal: show full-stack execution, relational modeling, and
-  clean code, not robotics or games.
+- Purpose: final project for the web programming course (rubric not posted
+  yet as of 2026-12-02; check it and update this section). The earlier goal
+  was a portfolio piece for OVO Talent LLC, now dropped: no 2-minute video
+  deadline or CRM framing.
+- New requirements from the instructor: (1) store images in the database,
+  (2) an admin sign-in page that lets the admin change certain settings.
 - Deliverable: a 2-minute screen-recorded demo plus this GitHub repo. Rough
   outline: 0:00-0:25 stack and architecture, 0:25-1:15 live walkthrough,
   1:15-1:45 code and data layer (schema, a repository/query, the JOIN),
@@ -46,10 +47,11 @@
 
 ## Environment
 
-- XAMPP on Linux (Arch). PHP 8.2.12 (checked 2026-11-03). That branch's
-  security support ends 2026-12-31 and the patch level is old.
-- Decision: do not upgrade XAMPP. Move to Docker later with PHP 8.4 pinned in
-  the Dockerfile. Until then, do not expose this XAMPP install to the internet.
+- XAMPP on Linux (Arch), updated 2026-12-02. PHP 8.5.13 (`/opt/lampp/bin/php -v`).
+  The old "do not upgrade" decision is dropped. Docker, when done, should pin
+  the same major version as XAMPP (8.5, not 8.4); check code against 8.5.
+- `~/main-vault/School/Web-Programming/wp` is a symlink to `/opt/lampp/htdocs/wp`,
+  a real folder in the new XAMPP install. Nothing needed changing.
 - Database changes are applied by hand in phpMyAdmin from files in
   `database/migrations/` (numbered, run in order). `schema.sql` is the older
   full schema and does NOT yet match the live database (column order differs
@@ -129,9 +131,12 @@
 - [x] `schema.sql` regenerated from the live database
 - [x] Demo-data seeder (`database/seeds/DemoSeeder.php`), see Next steps
 - [x] Style/security review: all files reviewed (see the 2026-11-09 entry)
-- [x] CSRF tokens on every state-changing POST form, plus `SameSite=Lax` (branch
-      `csrf-tokens`; merge and tag `csrf-protection` pending)
-- [ ] More brew methods (not just pour over) and saved recipes per method
+- [x] CSRF tokens on every state-changing POST form, plus `SameSite=Lax`
+      (merged, tagged `csrf-protection`, 2026-11-10)
+- [ ] More brew methods and saved recipes (branch `brew-methods`, in progress):
+  `tblMethod`, `tblBrew.methodId`, new/edit forms, history Method column and
+  seeder done; NOT NULL + foreign key (007), recipes and metrics by method
+  still to do
 - [ ] Replace browser `confirm()` popups with a styled `<dialog>` modal (keep the
       cascade warning on coffee delete)
 - [ ] `declare(strict_types=1)` after checking callers (PDO ints vs `?int` params)
@@ -142,6 +147,12 @@
       PHPStan and PHP-CS-Fixer
 - [ ] README refresh and new screenshots (`docs/screenshots` are from before
       the refactor); demo video
+- [ ] Images in the DB: one photo of the coffee bag per coffee (decided: bag
+    only, not brews). Plan: separate `tblCoffeeImage` (unique `coffeeId`,
+    `mimeType`, `byteSize`, MEDIUMBLOB `data`) so blobs stay out of normal
+    coffee queries; `image.php?id=` serves it after a `userID` ownership check.
+- [ ] Admin sign-in + settings page (`isAdmin` on `tblUser`, `requireAdmin()`)
+- [ ] Check the course rubric and add anything else it requires
 
 ## Future features
 
@@ -153,16 +164,73 @@
   server-side with `?sort=` and `?dir=` mapped through a whitelist array to a
   fixed `ORDER BY` fragment, since column names cannot be bound parameters.
 - Optional: fix or delete the early test brews with implausible `totalSeconds`.
+- Per-method defaults and grind options (espresso: finer, shorter; cold brew:
+  coarser, hours not minutes), so the form suits the chosen method.
 
 ## Next steps (in order)
 
-1. Review the files listed in Status for lint and security, one at a time.
-2. Metrics queries and dashboard.
-3. Docker, then CI, then (if time) router/repositories and the API.
+1. Pre-check, then migration `007`; regenerate `schema.sql`; merge
+   `brew-methods` with `--no-ff` and tag it.
+2. `isAdmin` column + `requireAdmin()`; admin page with per-method defaults
+   (dose, water, temp, bloom, grind) stored on `tblMethod` or a settings
+   table; `newBrew.php` prefills from them. Other admin ideas: manage the method
+   list with an `isActive` flag, site settings (app name, default dashboard
+   range, max upload size), user management.
+3. Coffee bag image upload (`tblCoffeeImage`, `image.php`). Validate with
+   `finfo` (JPEG/PNG/WebP), cap the size, use `enctype="multipart/form-data"`
+   and `csrfField()`. Check `upload_max_filesize`, `post_max_size` and
+   MySQL `max_allowed_packet` first, since any can silently cap uploads.
+4. Rubric check, README refresh and screenshots.
+5. Recipes, metrics by method, Docker, CI, router/API (only if time allows).
 
 - New chat: paste this file first, plus the file being edited.
 
 ## Changelog
+
+### 2026-12-02: Method column and seeder (branch `brew-methods`, not merged yet)
+
+- **Done:** `brewHistory.php` JOINs `tblMethod` and shows a Method column
+  (empty-state `colspan` is now 10). `DemoSeeder.php` writes `methodId` from a
+  fixed cycle `[1, 1, 1, 1, 2, 3, 4, 5, 6, 7]`, so the demo user has 24 Pour over
+  and 6 of each other method. The cycle uses no `mt_rand`, so the earlier roast
+  counts and ratings are unchanged. Checked with a GROUP BY on the demo user.
+- **Mobile pass (separate commit):** `coffee.css` restyled for phones; the
+  history table cells got `data-label` attributes, a `viewport-fit=cover` meta
+  tag and an empty-state row. Commits: `2f30749` (CSS), `63f8e9a` (Method column).
+- **Next:** pre-check, then migration `007` (`methodId` NOT NULL + FK
+  `fk_brew_method`, ON DELETE RESTRICT). Pre-check query: count brews with
+  NULL `methodId` (want 0) and compare `COLUMN_TYPE` of `tblBrew.methodId` and
+  `tblMethod.methodId` (must be identical or the FK fails). Run 007 in one sitting.
+- **Gotchas:**
+  - Run git commands from inside the repo; outside it `git diff` just prints usage.
+  - `git diff` opens a pager, so press `q`, or use `git --no-pager diff`.
+  - A stray `tyles"` file appeared from a bad paste (a redirect). It held
+    pasted diff output. Delete it with `rm 'tyles"'` if it's still there.
+  - Espresso and cold brew seeded brews still carry pour-over grind, time and
+    ratio values. The per-method defaults idea fixes this and doubles as an
+    admin setting.
+
+### 2026-11-10: Brew methods (branch `brew-methods`, not merged yet)
+
+- **Decision:** a fixed shared list of methods (lookup table), not user-defined.
+  Seeded: Pour over (1), French press (2), AeroPress (3), Espresso (4), Moka
+  pot (5), Cold brew (6), Automatic drip (7). Add more with a new migration.
+- **Migration `006_add_brew_methods.sql`:** creates `tblMethod` (unique name),
+  seeds it, adds `tblBrew.methodId` as NULLABLE and backfills every existing
+  brew to Pour over. Checked: 70 brews, 0 missing `methodId`.
+- **Order of work:** nullable column first, code second, NOT NULL + foreign key
+  last (migration 007). That avoids the broken-inserts problem from the
+  `coffeeId` change.
+- **Code:** `readBrewInput()` now takes `($allowedCoffeeIds, $allowedMethodIds)`
+  and returns `:methodId`; `newBrew.php` and `editBrew.php` load the method list,
+  show a Method dropdown and write `methodId`.
+- **Gotcha:** with `EMULATE_PREPARES => false`, PDO throws on a bound parameter
+  the SQL does not use, so `helpers.php` and both pages had to change together.
+- **Known breakage to fix before 007:** `database/seeds/DemoSeeder.php` inserts
+  into `tblBrew` without `methodId`. After 007 it will fail.
+- **Still open:** `brewHistory.php` does not show the method yet; the grind list
+  (Fine to Coarse) and the form defaults (15 g / 225 g / 202 °F / 45 s bloom)
+  are pour-over values and do not suit espresso or cold brew.
 
 ### 2026-11-10: CSRF tokens, part 2 (branch `csrf-tokens`)
 

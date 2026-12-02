@@ -19,6 +19,12 @@ CREATE TABLE IF NOT EXISTS `tblCoffee` (
   UNIQUE KEY `userID` (`userID`,`coffeeName`),
   CONSTRAINT `fk_coffee_user` FOREIGN KEY (`userID`) REFERENCES `tblUser` (`userID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `tblMethod` (
+  `methodId` int(11) NOT NULL AUTO_INCREMENT,
+  `methodName` varchar(50) NOT NULL,
+  PRIMARY KEY (`methodId`),
+  UNIQUE KEY `uq_method_name` (`methodName`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `tblBrew` (
   `coffeeGrams` int(11) NOT NULL,
   `waterGrams` int(11) DEFAULT NULL,
@@ -32,9 +38,12 @@ CREATE TABLE IF NOT EXISTS `tblBrew` (
   `brewID` int(11) NOT NULL AUTO_INCREMENT,
   `userID` int(11) NOT NULL,
   `coffeeId` int(11) NOT NULL,
+  `methodId` int(11) NOT NULL,
   PRIMARY KEY (`brewID`),
   KEY `fk_brew_user` (`userID`),
   KEY `fk_brew_coffee` (`coffeeId`),
+  KEY `fk_brew_method` (`methodId`),
   CONSTRAINT `fk_brew_coffee` FOREIGN KEY (`coffeeId`) REFERENCES `tblCoffee` (`coffeeId`) ON DELETE CASCADE,
+  CONSTRAINT `fk_brew_method` FOREIGN KEY (`methodId`) REFERENCES `tblMethod` (`methodId`),
   CONSTRAINT `fk_brew_user` FOREIGN KEY (`userID`) REFERENCES `tblUser` (`userID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
