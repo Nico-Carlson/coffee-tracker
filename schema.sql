@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS `tblUser` (
   `username` varchar(255) NOT NULL,
   `password` varchar(255) NOT NULL,
   `userID` int(11) NOT NULL AUTO_INCREMENT,
+  `isAdmin` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`userID`),
   UNIQUE KEY `username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -22,6 +23,12 @@ CREATE TABLE IF NOT EXISTS `tblCoffee` (
 CREATE TABLE IF NOT EXISTS `tblMethod` (
   `methodId` int(11) NOT NULL AUTO_INCREMENT,
   `methodName` varchar(50) NOT NULL,
+  `defaultCoffeeGrams` int(11) NOT NULL DEFAULT 15,
+  `defaultWaterGrams` int(11) NOT NULL DEFAULT 225,
+  `defaultWaterTemp` int(11) NOT NULL DEFAULT 202,
+  `defaultGrindSize` varchar(50) NOT NULL DEFAULT 'Medium-fine',
+  `defaultBloomTime` int(11) NOT NULL DEFAULT 45,
+  `defaultTotalSeconds` int(11) NOT NULL DEFAULT 180,
   PRIMARY KEY (`methodId`),
   UNIQUE KEY `uq_method_name` (`methodName`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

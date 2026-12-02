@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = '';
     }
 
-    $stmt = $pdo->prepare('SELECT userID, username, password FROM tblUser WHERE username = :username');
+    $stmt = $pdo->prepare('SELECT userID, username, password, isAdmin FROM tblUser WHERE username = :username');
     $stmt->execute([':username' => $username]);
     $user = $stmt->fetch();
 
@@ -25,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['loginStatus'] = true;
         $_SESSION['userID']      = (int) $user['userID'];
         $_SESSION['username']    = $user['username'];
+        $_SESSION['isAdmin']     = (bool) $user['isAdmin'];
         header('Location: coffees.php');
         exit();
     }
