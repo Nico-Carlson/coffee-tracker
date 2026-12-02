@@ -107,3 +107,58 @@ function csrfValid(): bool
 
     return is_string($sent) && hash_equals(csrfToken(), $sent);
 }
+
+// validates and downscales a coffee bag upload to <= 1000px wide JPEG under 900 KB;
+// returns [imageData array or null, error string or null]
+function prepareBagImage(array $file): array
+{
+    if (!is_int($file['error']) || $file['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) {
+        return [null, 'Image upload failed. Please try again.'];
+    }
+    if ($file['size'] > 15 * 1024 * 1024) {
+        return [null, 'Bag image must be under 15 MB.'];
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($file['tmp_name']);
+    if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        return [null, 'Bag image must be a JPEG, PNG, or WebP file.'];
+    }
+
+    $raw = file_get_contents($file['tmp_name']);
+    if ($raw === false) {
+        return [null, 'Could not read uploaded image.'];
+    }
+
+    $src = @imagecreatefromstring($raw);
+    if ($src === false) {
+        return [null, 'Could not decode uploaded image.'];
+    }
+
+    $w = imagesx($src);
+    $h = imagesy($src);
+    $maxW = 1000;
+    if ($w > $maxW) {
+        $newW = $maxW;
+        $newH = max(1, (int) round($h * ($maxW / $w)));
+        $dst = imagecreatetruecolor($newW, $newH);
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $w, $h);
+        imagedestroy($src);
+        $src = $dst;
+    }
+
+    ob_start();
+    imagejpeg($src, null, 82);
+    $jpeg = ob_get_clean();
+    imagedestroy($src);
+
+    if ($jpeg === false || strlen($jpeg) > 900000) {
+        return [null, 'Compressed bag image is still too large (max 900 KB).'];
+    }
+
+    return [[
+        'mimeType'  => 'image/jpeg',
+        'byteSize'  => strlen($jpeg),
+        'imageData' => $jpeg,
+    ], null];
+}

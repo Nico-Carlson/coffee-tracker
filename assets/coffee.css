@@ -446,6 +446,14 @@ main.center label {
   overflow-wrap: anywhere; /* long coffee or roaster names can't break the layout */
 }
 
+.bag-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
 .bag.light {
   border-top-color: #d9a441;
 }
@@ -616,8 +624,8 @@ main.center label {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
     grid-template-areas:
-      "head meta  actions"
-      "head notes actions";
+      "head  meta  actions"
+      "photo notes actions";
     align-items: center;
     gap: 6px 24px;
     padding: 20px 22px;
@@ -625,6 +633,12 @@ main.center label {
     border-left: 10px solid var(--roast);
     border-radius: 6px 14px 14px 6px;
   }
+
+  .bag-photo {
+    grid-area: photo;
+    max-width: 180px;
+  }
+
   .bag.light {
     border-top-color: var(--line);
     border-left-color: #d9a441;
@@ -736,6 +750,7 @@ main.center label {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "head  actions"
+      "photo photo"
       "meta  meta"
       "notes notes";
     align-items: start;

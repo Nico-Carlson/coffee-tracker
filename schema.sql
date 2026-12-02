@@ -54,3 +54,14 @@ CREATE TABLE IF NOT EXISTS `tblBrew` (
   CONSTRAINT `fk_brew_method` FOREIGN KEY (`methodId`) REFERENCES `tblMethod` (`methodId`),
   CONSTRAINT `fk_brew_user` FOREIGN KEY (`userID`) REFERENCES `tblUser` (`userID`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `tblCoffeeImage` (
+  `imageId` int(11) NOT NULL AUTO_INCREMENT,
+  `coffeeId` int(11) NOT NULL,
+  `mimeType` varchar(50) NOT NULL,
+  `byteSize` int(10) unsigned NOT NULL,
+  `imageData` mediumblob NOT NULL,
+  `uploadedAt` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`imageId`),
+  UNIQUE KEY `uq_coffee_image` (`coffeeId`),
+  CONSTRAINT `fk_coffee_image_coffee` FOREIGN KEY (`coffeeId`) REFERENCES `tblCoffee` (`coffeeId`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
