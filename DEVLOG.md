@@ -1,4 +1,3 @@
-```markdown
 # Devlog for Coffee Tracker
 
 ## Goal
@@ -157,7 +156,8 @@
       migrations `008`–`009`; merged, tagged `admin-settings`, 2026-12-02)
 - [x] Images in the DB: `tblCoffeeImage` (migration `010`), `image.php?id=`,
       `prepareBagImage()` GD resize/compression, `coffees.php` transactional
-      upload and card display (branch `coffee-images`, ready to merge)
+  upload and card display (merged, tagged `coffee-images`)
+- [x] `schema.sql` includes `tblCoffeeImage` and seeds the seven brew methods
 - [ ] Replace browser `confirm()` popups with a styled `<dialog>` modal (keep the
       cascade warning on coffee delete)
 - [ ] `declare(strict_types=1)` after checking callers (PDO ints vs `?int` params)
@@ -185,17 +185,25 @@
 
 ## Next steps (in order)
 
-1. Regenerate `schema.sql` (including `tblCoffeeImage`), commit on `coffee-images`,
-   merge into `main` with `--no-ff`, and tag `coffee-images`.
-2. Rubric check, README refresh and updated screenshots.
-3. Demo video recording (2 minutes).
-4. Recipes, metrics by method, Docker (PHP 8.5), CI, router/API (only if time allows).
+1. Rubric check, README refresh and updated screenshots.
+2. Demo video recording (2 minutes).
+3. Recipes, metrics by method, Docker (PHP 8.5), CI, router/API (only if time allows).
 
 - New chat: paste this file first, plus the file being edited.
 
 ## Changelog
 
-### 2026-12-02: Coffee bag images (branch `coffee-images`, ready to merge)
+### 2026-12-02: Seed methods in schema.sql (branch `schema-seed-methods`)
+
+- **Problem:** `schema.sql` created `tblMethod` but left it empty, so a fresh
+  install could not save brews.
+- **Change:** added `INSERT IGNORE` for the seven methods and their defaults,
+  with explicit IDs because the seeder relies on 1-7.
+- **Not tested:** loading into an empty database (do this with Docker).
+- **Gotcha:** a `--no-data` dump drops these rows, so re-add the `INSERT` after
+  regenerating `schema.sql`.
+
+### 2026-12-02: Coffee bag images (branch `coffee-images`, merged)
 
 - **Schema (`010_add_coffee_images.sql`):** added `tblCoffeeImage` (`imageId`,
   `coffeeId` UNIQUE FK to `tblCoffee` `ON DELETE CASCADE`, `mimeType`,
@@ -540,5 +548,3 @@
 - **Still open:**
   - The live database's column order differs from `schema.sql`, so
     `schema.sql` needs to be regenerated from the real database.[cite: 8]
-
-```
