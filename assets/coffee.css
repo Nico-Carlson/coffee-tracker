@@ -29,6 +29,28 @@ html {
   text-size-adjust: 100%;
 }
 
+/* landing page */
+.hero-image {
+  max-width: 100%;
+  width: 480px;
+  border-radius: 8px;
+}
+
+.steps {
+  text-align: left;
+  display: inline-block;
+}
+
+.landing-button {
+  display: inline-block;
+  margin: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
+  background: #6f4e37;
+  color: #fff;
+  text-decoration: none;
+}
+
 body {
   min-height: 100vh;
   min-height: 100dvh;
