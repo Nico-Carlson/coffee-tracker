@@ -19,7 +19,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = '';
     }
 
-    if ($username === '' || strlen($password) < 8 || strlen($password) > 72) {
+    if (
+            $firstName === ''
+            || $lastName === ''
+            || $username === ''
+            || strlen($password) < 8
+            || strlen($password) > 72
+    ) {
         header('Location: newUser.php?error=invalid');
         exit();
     }
