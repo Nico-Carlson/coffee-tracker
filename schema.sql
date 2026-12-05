@@ -1,3 +1,6 @@
+CREATE DATABASE IF NOT EXISTS `wp_miniSite` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `wp_miniSite`;
+
 CREATE TABLE IF NOT EXISTS `tblUser` (
   `firstName` varchar(255) NOT NULL,
   `lastName` varchar(255) NOT NULL,
@@ -65,6 +68,20 @@ CREATE TABLE IF NOT EXISTS `tblCoffeeImage` (
   UNIQUE KEY `uq_coffee_image` (`coffeeId`),
   CONSTRAINT `fk_coffee_image_coffee` FOREIGN KEY (`coffeeId`) REFERENCES `tblCoffee` (`coffeeId`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `tblContent` (
+    `contentId` int(11) NOT NULL AUTO_INCREMENT,
+    `title` varchar(100) NOT NULL,
+    `keyword` varchar(50) NOT NULL,
+    `factOne` varchar(255) NOT NULL,
+    `factTwo` varchar(255) NOT NULL,
+    `mimeType` varchar(50) NOT NULL,
+    `byteSize` int(11) NOT NULL,
+    `imageData` mediumblob NOT NULL,
+    `createdAt` timestamp NOT NULL DEFAULT current_timestamp(),
+    PRIMARY KEY (`contentId`),
+    KEY `idx_content_keyword` (`keyword`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT IGNORE INTO `tblMethod`
     (`methodId`, `methodName`, `defaultCoffeeGrams`, `defaultWaterGrams`, `defaultWaterTemp`, `defaultGrindSize`, `defaultBloomTime`, `defaultTotalSeconds`)
