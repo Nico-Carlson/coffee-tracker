@@ -29,21 +29,18 @@
 
 ## Context
 
-- Purpose: final project for the web programming course (rubric not posted
-  yet as of 2026-12-02; check it and update this section). The earlier goal
-  was a portfolio piece for OVO Talent LLC, now dropped: no 2-minute video
-  deadline or CRM framing.
-- New requirements from the instructor: (1) store images in the database,
-  (2) an admin sign-in page that lets the admin change certain settings.
-- Deliverable: a 2-minute screen-recorded demo plus this GitHub repo. Rough
-  outline: 0:00-0:25 stack and architecture, 0:25-1:15 live walkthrough,
-  1:15-1:45 code and data layer (schema, a repository/query, the JOIN),
-  1:45-2:00 tradeoffs and what comes next.
-- Deadline: aim to finish by about 2026-11-10; sooner is better. Unfinished
-  roadmap items can be mentioned in the video as future work.
-- Target roadmap (not all required): normalized schema, MVC with a router and
-  repositories, computed metrics (brew ratio, flow rate, averages), JSON API
-  with async search, Docker, and PHPStan/PHP-CS-Fixer in CI.
+- Purpose: final project for the web programming course ("PHP Mini-Site",
+  theme: Student's Choice, 100 pts). **Final rubric posted 2026-12-03**; see
+  "Rubric compliance" below, which is now the source of truth. 
+- Instructor requirements seen earlier (still apply): (1) store images in the
+  database, (2) an admin sign-in page that lets the admin change certain settings.
+- **Deliverables (4 separate items):**
+  1. Source code: all PHP and HTML files, submitted separately (not zipped).
+  2. One `.sql` file: creates the DB and all tables, inserts the five required
+     sample content items (with a real image file), may include an admin account.
+  3. Screenshots of the major pages OR a written walk-through.
+  4. A separate ZIP of the whole project folder (images, CSS, other assets).
+     Do not zip the source files together with it.
 
 ## Environment
 
@@ -120,24 +117,56 @@
 - Push main and tags after each merge; run git fetch before starting work, since GitHub’s web interface can add commits.
 - PHP-CS-Fixer config is .php-cs-fixer.dist.php at the repo root (@PSR12); always dry-run (--dry-run --diff) before fixing, because templates mix PHP and HTML.
 
-## Demo talking points (for the 2-minute video)
+## Rubric compliance (final PHP Mini-Site rubric, 100 pts)
 
-- Normalized relational model: brews reference coffees and methods by foreign key
-  (`ON DELETE CASCADE` for coffees/images, `ON DELETE RESTRICT` for methods);
-  the history page, brew counts, and image flags use JOINs.
-- Migrations as version-controlled SQL (`001`–`010`); `schema.sql` regenerated
-  from the live DB.
-- PDO prepared statements (real, not emulated), `userID` scoping on every query,
-  output escaped with `e()`, input validated in dedicated helpers (`readBrewInput`,
-  `prepareBagImage`).
-- Role-based admin settings (`isAdmin`, `requireAdmin()`) that drive live default
-  values on the New Brew form.
-- Binary image uploads validated with `finfo`, downscaled via PHP GD to respect
-  MariaDB's 1 MB `max_allowed_packet`, and served through an authenticated
-  `image.php` endpoint with `X-Content-Type-Options: nosniff`.
-- utf8mb4 end to end (tables and connection).
-- Honest "next" list: Docker with a pinned PHP 8.5, CI, HEIC conversion, JSON API.
-- Metrics computed in SQL (aggregates, GROUP BY, JOIN) with a whitelisted date filter.
+| Category (pts) | What the rubric wants | Status / what to do |
+|---|---|---|
+| Theme & landing page (10) | One theme; home page introduces it and links to Create Account, Login and other pages | Check `index.php`: theme intro text, links to `newUser.php`, `login.php` and the content page |
+| Registration (10) | First name, last name, username (email allowed), password; saved in MySQL; no blank fields; no duplicate usernames | Duplicate check and password rules done (`newUser.php`, SQLSTATE `23000`). **Check** that `tblUser` and the form have first name AND last name; add both (migration `011`) if not. Check blank-field errors for every field |
+| Login / logout (10) | Authenticates and routes to the content page; logout ends session, lands on a public page | Done in `login.php`, `logout.php`. **Check** login redirects to the content page and logout lands on a public page |
+| Protected content + access (10) | Only logged-in users see the content page | `requireLogin()` exists. **Check** it is the first thing on the content page and `image.php` |
+| Content item + keyword filter (10) | Each item has a picture, TWO descriptive facts and a keyword; users filter by keyword | **Gap.** `tblCoffee` has a photo but no keyword or two-fact fields, and there is no filter. See "Content model decision" |
+| Admin access (10) | Admin-only access enforced | Done (`isAdmin`, `requireAdmin()`, `admin.php`). **Check** a non-admin gets `errors.php` |
+| Admin actions (10) | Delete users; add, edit and delete content (images, descriptions, keywords). Or add and delete content | **Gap.** `admin.php` only edits per-method brew defaults. Needs user delete plus content add/edit/delete |
+| Database & SQL (5) | Tables well structured; SQL file runs cleanly | Schema is normalized. **Gap:** `schema.sql` is not yet tested on a fresh DB and has no `CREATE DATABASE` |
+| Five pre-loaded items (5) | Five sample items appear right after install, with a real image file | **Gap.** `schema.sql` seeds only the 7 brew methods. `DemoSeeder.php` is a CLI script, so it does not count as part of the `.sql` file |
+| Styling & UX (10) | Some color, basic layout, one or two static theme images | CSS exists (`assets/coffee.css`). **Check** for at least one static theme image (logo or hero) on the landing page; add if missing |
+| Code quality & AI policy (10) | Descriptive variables; clearly commented code; AI use disclosed in comments | **Gap:** audit needed, see "Next steps" 6 |
+
+### Content model decision (decide before building anything)
+
+The rubric's "content" needs a picture, two facts and a keyword, shown to every
+logged-in user, with admin-managed items. My coffees are per-user and brews are
+personal, so a new grader account would see an empty content page.
+
+- **Option A (small):** add `keyword`, `factOne`, `factTwo` to `tblCoffee`, filter
+  `coffees.php` by keyword, seed the five items under a demo/admin user. Risk:
+  other users still see nothing.
+- **Option B (recommended):** new shared table, e.g. `tblContent` ("Coffee
+  Library"): `contentId`, `title`, `keyword`, `factOne`, `factTwo`, image
+  (`MEDIUMBLOB` + `mimeType`, same pattern as `tblCoffeeImage`). All logged-in
+  users can browse and filter it; only admins add, edit and delete. Personal
+  coffees and brews stay as the extra feature. This matches the rubric's admin
+  and "five items appear immediately" wording most directly.
+- Either way: the image endpoint needs a variant that serves shared content
+  without the `c.userID = :uid` filter (still `requireLogin()`).
+
+### SQL file notes
+
+- Needs `CREATE DATABASE IF NOT EXISTS ...; USE ...;` at the top, all tables
+  (users, content, coffee, brew, method, images) and the method seed.
+- Five sample content rows each with a real image. Insert with `UNHEX('...')`
+  (hex doubles the size) or use `LOAD_FILE` only if the FILE privilege exists.
+  Keep each image around 100 KB or less and use one INSERT per image, because
+  `max_allowed_packet` is 1 MB.
+- Optional admin account: bcrypt hash generated with `password_hash()` in PHP;
+  write the username and password in the walk-through.
+- **Test it for real:** the `nico` user cannot create databases, but XAMPP's
+  `root` can (guess: no password by default). Try
+  `/opt/lampp/bin/mysql -u root < schema.sql` against a fresh database name. This
+  removes the "needs Docker" blocker.
+- Do not use the `--no-data` dump alone: it drops the seed rows (see the
+  `schema-seed-methods` entry).
 
 ## Status
 
@@ -148,27 +177,34 @@
 - [x] Demo-data seeder (`database/seeds/DemoSeeder.php`)
 - [x] Style/security review: all files reviewed (see the 2026-11-09 entry)
 - [x] CSRF tokens on every state-changing POST form, plus `SameSite=Lax`
-      (merged, tagged `csrf-protection`, 2026-11-10)
+  (merged, tagged `csrf-protection`, 2026-11-10)
 - [x] Brew methods lookup table, NOT NULL + FK constraint (migrations `006`–`007`),
-      new/edit forms, history Method column, and seeder (merged, tagged `brew-methods`)
+  new/edit forms, history Method column, and seeder (merged, tagged `brew-methods`)
 - [x] Admin sign-in + settings page (`isAdmin` on `tblUser`, `requireAdmin()`,
-      per-method defaults on `tblMethod`, dynamic prefill in `newBrew.php`,
-      migrations `008`–`009`; merged, tagged `admin-settings`, 2026-12-02)
+  per-method defaults on `tblMethod`, dynamic prefill in `newBrew.php`,
+  migrations `008`–`009`; merged, tagged `admin-settings`, 2026-12-02)
 - [x] Images in the DB: `tblCoffeeImage` (migration `010`), `image.php?id=`,
-      `prepareBagImage()` GD resize/compression, `coffees.php` transactional
+  `prepareBagImage()` GD resize/compression, `coffees.php` transactional
   upload and card display (merged, tagged `coffee-images`)
 - [x] `schema.sql` includes `tblCoffeeImage` and seeds the seven brew methods
-- [ ] Replace browser `confirm()` popups with a styled `<dialog>` modal (keep the
-      cascade warning on coffee delete)
-- [ ] `declare(strict_types=1)` after checking callers (PDO ints vs `?int` params)
+- [ ] Replace browser `confirm()` popups with a styled `<dialog>` modal (optional; keep the
+  cascade warning on coffee delete)
+- [ ] `declare(strict_types=1)` after checking callers (optional; PDO ints vs `?int` params)
 - [x] Metrics dashboard: KPI cards, by roast, by coffee, date range filter
-      (by process and charts not done)
-- [ ] Router and repositories (MVC), JSON API, async search
-- [ ] Docker (PHP 8.5 pinned) + clean-install test of `schema.sql`; CI with
-      PHPStan and PHP-CS-Fixer
+  (by process and charts not done)
+- [ ] Router and repositories (MVC), JSON API, async search (optional, not in rubric)
+- [ ] Docker (PHP 8.5 pinned) and CI with PHPStan and PHP-CS-Fixer (optional, not in
+  rubric; the clean-install test of `schema.sql` is now required, see Next steps 4)
+- [ ] Rubric: shared content table with picture, two facts, keyword (Option B)
+- [ ] Rubric: keyword filter on the content page
+- [ ] Rubric: admin deletes users and adds/edits/deletes content
+- [ ] Rubric: `schema.sql` with CREATE DATABASE, all tables, five sample items with real images, optional admin
+- [ ] Rubric: landing page theme intro and static theme image(s)
+- [ ] Rubric: comment and variable-name audit, AI disclosure comments
+- [ ] Rubric: package the four deliverables
 - [ ] README refresh and new screenshots (`docs/screenshots` are from before
-      the refactor); demo video
-- [ ] Check the course rubric and add anything else it requires
+  the refactor; retake for the rubric's screenshots deliverable). Demo video optional
+- [x] Course rubric checked 2026-12-03 (see Rubric compliance; new tasks are in Next steps)
 
 ## Future features
 
@@ -185,13 +221,55 @@
 
 ## Next steps (in order)
 
-1. Rubric check, README refresh and updated screenshots.
-2. Demo video recording (2 minutes).
-3. Recipes, metrics by method, Docker (PHP 8.5), CI, router/API (only if time allows).
+Rubric items first, by points at risk. One step at a time, as always.
+
+1. **Verify what already exists** (grep or browser): `index.php` links and theme
+   text; first and last name in `newUser.php` and `tblUser`; login redirect target;
+   logout destination; `requireLogin()` placement on every protected page; a
+   static theme image on the landing page.
+2. **Decide the content model** (Option A or B above), then write migration `011`
+   (content table or columns, plus first/last name if missing). Change the code in
+   the same sitting.
+3. **Content page**: show picture, two facts and keyword; add the keyword filter
+   (whitelist or bound parameter; a keyword dropdown built from the DB is simplest).
+4. **Admin page**: delete users (POST, CSRF token, cannot delete yourself or the last
+   admin; cascades remove their data) and add/edit/delete content with image upload
+   (reuse `prepareBagImage()`).
+5. **SQL file**: rebuild `schema.sql` with `CREATE DATABASE`, all tables, method seed,
+   five content items with real images, optional admin. Test on a fresh database
+   as XAMPP `root`; confirm the five items show right after install and the
+   admin login works.
+6. **Quality pass**: every file has a header comment and comments on non-obvious
+   logic; rename short or vague variables; add `// AI assistance used for
+   debugging this section` where AI helped debug. Be honest: if an AI helped with
+   anything beyond debugging (for example the style/security reviews or CSRF
+   design in this log), ask the instructor how to handle it rather than leaving
+   it undisclosed.
+7. **Styling check**: some color, basic layout, one or two static theme images.
+8. **Package the four deliverables**: separate source files; the `.sql`; retaken
+   screenshots of every major page (landing, register, login, content with filter,
+   admin) or a written walk-through (include admin and demo credentials); a
+   separate ZIP of the project folder. Before zipping, make sure `db_connect.php`
+   does not ship real credentials (use a safe local user or tell the grader to copy
+   `db_connect.example.php`), and leave out `.git`.
+9. Only after all of the above: README refresh, optional video, then the optional
+   roadmap (recipes, Docker, CI, router/API).
 
 - New chat: paste this file first, plus the file being edited.
 
 ## Changelog
+
+### 2026-12-03: Final rubric posted
+
+- **Change:** the instructor posted the final "PHP Mini-Site" rubric (100 pts).
+  Added "Rubric compliance", the content model decision, SQL file notes and a
+  rewritten Next steps list. Updated Context (deliverables, video now optional,
+  stale deadline removed) and the AI-policy rule.
+- **Biggest gaps:** content needs picture + two facts + keyword + keyword filter;
+  admin must delete users and manage content; `schema.sql` needs `CREATE DATABASE`,
+  five seeded content items with real images, and a clean-install test; AI
+  disclosure comments and a comment audit.
+- **Not required, so paused:** Docker, CI, router/API, modal, strict types.
 
 ### 2026-12-02: Seed methods in schema.sql (branch `schema-seed-methods`)
 
@@ -547,4 +625,4 @@
   `information_schema` lists both `fk_brew_coffee` and `fk_brew_user`.
 - **Still open:**
   - The live database's column order differs from `schema.sql`, so
-    `schema.sql` needs to be regenerated from the real database.[cite: 8]
+    `schema.sql` needs to be regenerated from the real database.

@@ -85,8 +85,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 try {
     $stmt = $pdo->prepare(
             'SELECT c.coffeeId, c.coffeeName, c.roaster, c.roast, c.process, c.notes,
-                COUNT(b.brewID) AS brewCount,
-                MAX(i.imageId) IS NOT NULL AS hasImage
+                c.isFeatured,
+                COUNT(b.brewID) AS brewCount,                MAX(i.imageId) IS NOT NULL AS hasImage
          FROM tblCoffee c
          LEFT JOIN tblBrew b ON b.coffeeId = c.coffeeId
          LEFT JOIN tblCoffeeImage i ON i.coffeeId = c.coffeeId
@@ -156,6 +156,15 @@ require __DIR__ . '/includes/brewNav.php';
             <?php endif; ?>
 
             <div class="bag-actions">
+                <?php if (!empty($_SESSION['isAdmin'])) : ?>
+                    <form method="post" action="toggleFeatured.php">
+                        <input type="hidden" name="coffeeId" value="<?= (int) $c['coffeeId'] ?>">
+                        <?= csrfField() ?>
+                        <button type="submit" class="feature-btn">
+                            <?= (int) $c['isFeatured'] === 1 ? 'Unfeature' : 'Feature' ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
                 <form method="post" action="delete/deleteCoffee.php"
                       onsubmit="return confirm('<?= e($warn) ?>');">
                     <input type="hidden" name="coffeeId" value="<?= (int) $c['coffeeId'] ?>">
