@@ -90,7 +90,7 @@ Open includes/db_connect.php in your text editor and update your host, database 
 PHP
 
 $host     = '127.0.0.1';
-$dbName   = 'wp_miniSite'; // Or your local database name
+$dbName   = 'coffee_tracker'; // Or your local database name
 $user     = 'your_db_user';$password = 'your_db_password';
 
 4. Run the application
