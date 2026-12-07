@@ -56,7 +56,7 @@ require __DIR__ . '/includes/brewNav.php';
             <p>Coffees the admin has picked to show off.</p>
         </div>
 
-        <form method="get" action="library.php" class="panel">
+        <form method="get" action="library.php" class="panel library-search">
             <div class="field">
                 <label for="q">Search by coffee name</label>
                 <input type="text" id="q" name="q" value="<?= e($searchTerm) ?>">
