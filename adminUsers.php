@@ -90,6 +90,7 @@ require __DIR__ . '/includes/brewNav.php';
 <main>
     <div class="page-head">
         <h1>Manage users</h1>
+        <p class="admin-link"><a href="admin.php">Brew method defaults</a></p>
     </div>
 
     <?php if ($savedMessage !== '') : ?>
