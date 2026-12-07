@@ -1,12 +1,28 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap");
 
 /*
-  Mobile note: your HTML <head> must include
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  or none of the media queries below will fire on phones.
+  coffee.css: styles for the whole Coffee Tracker site.
+
+  Sections, in order:
+    1.  Design tokens
+    2.  Base (reset, body, type)
+    3.  Layout (main, page heading, centered pages)
+    4.  Navbar
+    5.  Surfaces (panels, notes, errors)
+    6.  Buttons
+    7.  Forms
+    8.  Tables
+    9.  Landing page
+    10. Metrics (KPI cards, range filter)
+    11. Coffee cards (Coffees and Library pages)
+    12. Interaction (focus, hover, touch)
+    13. Responsive (tablet, phone)
+    14. Accessibility
 */
 
+/* ========== 1. Design tokens ========== */
 :root {
+  /* colors */
   --espresso: #2b1d16;
   --roast: #4a3228;
   --latte: #efe7dd;
@@ -17,9 +33,23 @@
   --row-hover: #efe5d6;
   --head-bg: #f1e9de;
   --danger: #b33;
+  --light-roast: #d9a441;
+  --medium-roast: #a8683a;
+  --nav-text: #e9ddd0;
+  --nav-muted: #bfae9c;
+
+  /* corner radii: small for buttons in tight spots, medium for
+     inputs and buttons, large for panels and cards */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* page gutters and the gap between stacked blocks */
   --pad-x: clamp(16px, 5vw, 72px);
+  --gap-block: 20px;
 }
 
+/* ========== 2. Base ========== */
 * {
   box-sizing: border-box;
 }
@@ -29,55 +59,120 @@ html {
   text-size-adjust: 100%;
 }
 
-/* landing page */
-.hero-image {
-  max-width: 100%;
-  width: 480px;
-  border-radius: 8px;
-}
-
-.steps {
-  text-align: left;
-  display: inline-block;
-}
-
-.landing-button {
-  display: inline-block;
-  margin: 0.5rem;
-  padding: 0.6rem 1.2rem;
-  border-radius: 6px;
-  background: #6f4e37;
-  color: #fff;
-  text-decoration: none;
-}
-
 body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
   padding: 24px max(var(--pad-x), env(safe-area-inset-right)) 64px
-    max(var(--pad-x), env(safe-area-inset-left));
+  max(var(--pad-x), env(safe-area-inset-left));
   overflow-x: clip; /* the coffee ring sticks out; never allow sideways scroll */
   color: var(--espresso);
   font-family: "DM Sans", Arial, sans-serif;
+  line-height: 1.5;
   background: var(--latte);
 }
 
-/* ---------- shared focus ring ---------- */
-a:focus-visible,
-.btn:focus-visible,
-.logout-btn:focus-visible,
-.delete-btn:focus-visible,
-.edit-btn:focus-visible,
-summary:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 3px solid var(--crema);
-  outline-offset: 2px;
+h1 {
+  position: relative;
+  margin: 0 0 8px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: clamp(2rem, 7vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  overflow-wrap: break-word;
 }
 
-/* ---------- navbar ---------- */
+h2 {
+  margin: 0 0 4px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.35rem;
+}
+
+h3 {
+  margin: 0 0 4px;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.1rem;
+}
+
+a {
+  color: var(--roast);
+}
+
+/* ========== 3. Layout ========== */
+main {
+  max-width: 1050px;
+  margin: 0 auto;
+}
+
+/* stacked blocks directly inside main get an even gap */
+main > .panel,
+main > .table-wrap,
+main > .kpi-grid,
+main > .range-filter {
+  margin-bottom: var(--gap-block);
+}
+
+/* page heading with coffee-ring stain */
+.page-head {
+  position: relative;
+  margin-bottom: 36px;
+}
+
+.page-head::before {
+  content: "";
+  position: absolute;
+  top: -34px;
+  left: -30px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 7px solid rgba(201, 138, 43, 0.22);
+  box-shadow: inset 0 0 0 3px rgba(201, 138, 43, 0.08);
+  transform: rotate(-12deg) scaleX(0.96);
+  pointer-events: none;
+}
+
+.page-head p {
+  position: relative;
+  margin: 0;
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.section-title {
+  margin: 28px 0 12px;
+}
+
+/* centered pages (index, login, new user) */
+main.center {
+  text-align: center;
+}
+
+main.center .page-head {
+  width: fit-content; /* keeps the coffee ring hugging the heading */
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+main.center .page-head p {
+  margin-inline: auto;
+}
+
+main.center form table,
+main.center .panel {
+  margin-inline: auto;
+}
+
+/* keep form labels and inputs left-aligned inside the centered form */
+main.center th,
+main.center td,
+main.center label {
+  text-align: left;
+}
+
+/* ========== 4. Navbar ========== */
 .brew-nav {
   display: flex;
   flex-wrap: wrap;
@@ -86,7 +181,7 @@ textarea:focus-visible {
   max-width: 1050px;
   margin: 0 auto 56px;
   padding: 12px 22px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--espresso);
 }
 
@@ -116,16 +211,16 @@ textarea:focus-visible {
 .brew-nav .logout-btn {
   padding: 9px 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: none;
-  color: #e9ddd0;
+  color: var(--nav-text);
   font: inherit;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+          background-color 150ms ease,
+          color 150ms ease;
 }
 
 .brew-nav a[aria-current="page"] {
@@ -136,65 +231,15 @@ textarea:focus-visible {
 
 .brew-side a,
 .brew-side .logout-btn {
-  color: #bfae9c;
+  color: var(--nav-muted);
   font-size: 0.92rem;
 }
 
-/* ---------- page heading with coffee-ring stain ---------- */
-main {
-  max-width: 1050px;
-  margin: 0 auto;
-}
-
-.page-head {
-  position: relative;
-  margin-bottom: 36px;
-}
-
-.page-head::before {
-  content: "";
-  position: absolute;
-  top: -34px;
-  left: -30px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 7px solid rgba(201, 138, 43, 0.22);
-  box-shadow: inset 0 0 0 3px rgba(201, 138, 43, 0.08);
-  transform: rotate(-12deg) scaleX(0.96);
-  pointer-events: none;
-}
-
-h1 {
-  position: relative;
-  margin: 0 0 8px;
-  font-family: "Fraunces", Georgia, serif;
-  font-size: clamp(2rem, 7vw, 3.6rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  overflow-wrap: break-word;
-}
-
-.page-head p {
-  position: relative;
-  margin: 0;
-  max-width: 56ch;
-  color: var(--muted);
-  font-size: 1.05rem;
-}
-
-h2 {
-  margin: 0 0 4px;
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 1.35rem;
-}
-
-/* ---------- shared surfaces ---------- */
+/* ========== 5. Surfaces ========== */
 .panel {
   padding: 28px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--paper);
 }
 
@@ -204,11 +249,21 @@ h2 {
   font-size: 0.9rem;
 }
 
-.btn {
+/* error text and error panels (after .panel so its border color wins) */
+.error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* ========== 6. Buttons ========== */
+
+/* main button: .btn on <a> or <button>; .landing-button is the older name */
+.btn,
+.landing-button {
   display: inline-block;
   padding: 12px 22px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--espresso);
   color: #fff;
   font: inherit;
@@ -222,53 +277,151 @@ h2 {
   background: var(--crema);
 }
 
-.range-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
+/* quieter version for the second choice next to a main button */
+.btn-outline {
+  background: transparent;
+  color: var(--espresso);
+  box-shadow: inset 0 0 0 2px var(--espresso);
 }
 
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
-  gap: 14px;
-  margin-bottom: 28px;
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 20px 22px;
-  border: 1px solid var(--line);
-  border-top: 6px solid var(--crema);
-  border-radius: 6px 6px 14px 14px;
-  background: var(--paper);
-}
-
-.kpi-value {
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.kpi-label {
-  color: var(--muted);
+/* buttons inside table rows (admin users) stay compact */
+td .btn {
+  padding: 8px 14px;
   font-size: 0.9rem;
 }
 
-.section-title {
-  margin: 28px 0 12px;
+/* small outlined buttons: delete, edit, feature, and admin page links.
+   They share one shape; only the color changes. */
+.delete-btn,
+.edit-btn,
+.feature-btn,
+.admin-link a {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-/* ---------- tables (brew history) ---------- */
+.delete-btn {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.edit-btn,
+.feature-btn,
+.admin-link a {
+  border-color: var(--roast);
+  color: var(--roast);
+}
+
+/* links between the two admin pages */
+.page-head .admin-link {
+  margin-top: 12px;
+}
+
+.admin-link a {
+  margin-top: 0;
+  font-weight: 500;
+}
+
+/* ========== 7. Forms ========== */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 20px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field.wide {
+  grid-column: 1 / -1;
+}
+
+.form-actions {
+  margin-top: 26px;
+}
+
+label {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* 16px minimum stops iOS Safari zooming in on focus */
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: var(--espresso);
+  font: inherit;
+  font-size: max(1rem, 16px);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--crema);
+}
+
+textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+/* login / new user form laid out as a table */
+form table {
+  width: 100%;
+  max-width: 480px;
+  min-width: 0; /* override the 640px brew-history minimum */
+  border-collapse: separate; /* required for rounded corners */
+  border-spacing: 0;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden; /* clips cells to the rounded corners */
+  background: var(--paper);
+}
+
+form th {
+  padding: 18px 22px;
+  border-bottom: 2px solid var(--roast);
+  background: var(--espresso);
+  color: var(--latte);
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.15rem;
+}
+
+form td {
+  border-bottom: 2px solid var(--line);
+}
+
+form tr:last-child > td {
+  border-bottom: 0;
+}
+
+/* ========== 8. Tables ========== */
 .table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--paper);
 }
 
@@ -304,6 +457,7 @@ tr:last-child > td {
 td.coffee-name {
   font-weight: 700;
 }
+
 td.rating {
   color: var(--crema);
   font-weight: 700;
@@ -315,168 +469,131 @@ td.empty {
   text-align: center;
 }
 
-/* ---------- forms ---------- */
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
-  gap: 20px;
+/* a table placed directly in a panel (admin users) scrolls inside it */
+.panel > table {
+  min-width: 0;
 }
 
-.field {
+/* ========== 9. Landing page ========== */
+
+/* buttons under the page heading */
+.cta-row {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.field.wide {
-  grid-column: 1 / -1;
-}
-.form-actions {
-  margin-top: 26px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 48px;
 }
 
-label {
-  font-weight: 700;
-  font-size: 0.95rem;
-}
-.hint {
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-/* 16px minimum stops iOS Safari zooming in on focus */
-input,
-select,
-textarea {
-  width: 100%;
-  padding: 12px 14px;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  background: #fff;
-  color: var(--espresso);
-  font: inherit;
-  font-size: max(1rem, 16px);
-}
-
-input:focus,
-select:focus,
-textarea:focus {
-  border-color: var(--crema);
-}
-textarea {
-  min-height: 110px;
-  resize: vertical;
-}
-
-/* ---------- login / new user form table ---------- */
-form table {
-  width: 100%;
-  max-width: 480px;
-  min-width: 0; /* override the 640px brew-history minimum */
-  border-collapse: separate; /* required for rounded corners */
-  border-spacing: 0;
-  border: 2px solid var(--line);
-  border-radius: 24px;
-  overflow: hidden; /* clips cells to the rounded corners */
-  background: var(--paper);
-}
-
-form th {
-  padding: 18px 22px;
-  border-bottom: 2px solid var(--roast);
-  background: var(--espresso);
-  color: var(--latte);
-  font-family: "Fraunces", Georgia, serif;
-  font-size: 1.15rem;
-}
-
-form td {
-  border-bottom: 2px solid var(--line);
-}
-form tr:last-child > td {
-  border-bottom: 0;
-}
-
-/* ---------- delete / edit brew buttons ---------- */
-
-.feature-btn {
-  padding: 0.25rem 0.6rem;
-  font-size: 0.8rem;
-  border: 1px solid #2c1d16;
-  border-radius: 4px;
-  background: transparent;
-  color: #2c1d16;
-  cursor: pointer;
-}
-
-.library-search {
-  margin-bottom: 1.5rem;
-}
-
-.admin-link a {
-  display: inline-block;
-  padding: 0.3rem 0.8rem;
-  border: 1px solid #2c1d16;
-  border-radius: 4px;
-  color: #2c1d16;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.admin-link a:hover {
-  background: #2c1d16;
-  color: #faf6ef;
-}
-
-.delete-btn,
-.edit-btn {
-  background: none;
-  border: 1px solid;
-  border-radius: 4px;
-  padding: 0.25rem 0.6rem;
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-  margin-top: 5px;
-}
-
-.delete-btn {
-  border-color: var(--danger);
-  color: var(--danger);
-}
-
-.edit-btn {
-  border-color: var(--roast);
-  color: var(--roast);
-}
-
-/* ---------- centered pages (index, login, new user) ---------- */
-main.center {
-  text-align: center;
-}
-
-main.center .page-head {
-  width: fit-content; /* keeps the coffee ring hugging the heading */
-  max-width: 100%;
-  margin-inline: auto;
-}
-
-main.center .page-head p {
-  margin-inline: auto;
-}
-
-main.center form table,
-main.center .panel {
-  margin-inline: auto;
-}
-
-/* keep form labels and inputs left-aligned inside the centered form */
-main.center th,
-main.center td,
-main.center label {
+/* three short blurbs; the colored top edge copies the roast tags on
+   the coffee cards: light, medium, dark */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
   text-align: left;
 }
 
-/* ---------- coffees grid ---------- */
+.info-card {
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-top: 8px solid var(--roast);
+  border-radius: 6px 6px var(--radius-lg) var(--radius-lg);
+  background: var(--paper);
+}
+
+.info-card.light {
+  border-top-color: var(--light-roast);
+}
+
+.info-card.medium {
+  border-top-color: var(--medium-roast);
+}
+
+.info-card.dark {
+  border-top-color: var(--espresso);
+}
+
+.info-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* numbered getting-started list */
+.steps {
+  counter-reset: step;
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.steps li {
+  counter-increment: step;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+}
+
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--crema);
+  color: var(--espresso);
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 800;
+}
+
+/* ========== 10. Metrics ========== */
+.range-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 14px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--crema);
+  border-radius: 6px 6px var(--radius-lg) var(--radius-lg);
+  background: var(--paper);
+}
+
+.kpi-value {
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.kpi-label {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ========== 11. Coffee cards (Coffees and Library) ========== */
 
 /* desktop: compact tiles */
 .bag-grid {
@@ -493,27 +610,29 @@ main.center label {
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-top: 8px solid var(--roast);
-  border-radius: 6px 6px 12px 12px;
+  border-radius: 6px 6px var(--radius-lg) var(--radius-lg);
   background: var(--paper);
   overflow-wrap: anywhere; /* long coffee or roaster names can't break the layout */
+}
+
+.bag.light {
+  border-top-color: var(--light-roast);
+}
+
+.bag.medium {
+  border-top-color: var(--medium-roast);
+}
+
+.bag.dark {
+  border-top-color: var(--espresso);
 }
 
 .bag-photo {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-}
-
-.bag.light {
-  border-top-color: #d9a441;
-}
-.bag.medium {
-  border-top-color: #a8683a;
-}
-.bag.dark {
-  border-top-color: var(--espresso);
 }
 
 .bag-head,
@@ -526,6 +645,7 @@ main.center label {
   font-size: 1.1rem;
   line-height: 1.2;
 }
+
 .bag .roaster {
   margin: 2px 0 0;
   color: var(--muted);
@@ -539,14 +659,17 @@ main.center label {
   margin: 0;
   font-size: 0.85rem;
 }
+
 .bag-meta div {
   display: flex;
   gap: 8px;
 }
+
 .bag-meta dt {
   min-width: 52px;
   color: var(--muted);
 }
+
 .bag-meta dd {
   margin: 0;
   font-weight: 500;
@@ -554,26 +677,32 @@ main.center label {
 
 /* notes: clamp to 2 lines (full text shows on hover via the title attribute) */
 .bag-notes {
+  display: -webkit-box;
   min-width: 0;
   margin: 0;
   color: var(--muted);
   font-size: 0.82rem;
-  display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
+/* buttons sit at the bottom right of the card */
 .bag-actions {
-  margin-top: auto;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
 }
+
 .bag-actions form {
   margin: 0;
 }
-.bag .delete-btn {
+
+.bag-actions button {
   margin-top: 0;
   font-size: 0.8rem;
 }
@@ -582,8 +711,9 @@ main.center label {
 .bag-add {
   grid-column: 1 / -1;
   border: 2px dashed var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
 }
+
 .bag-add summary {
   padding: 14px 18px;
   font-family: "Fraunces", Georgia, serif;
@@ -593,28 +723,45 @@ main.center label {
   cursor: pointer;
   list-style: none;
 }
+
 .bag-add summary::-webkit-details-marker {
   display: none;
 }
+
 .bag-add summary::before {
   content: "+ ";
   color: var(--crema);
 }
+
 .bag-add[open] summary::before {
   content: "\2212  ";
 }
+
 .bag-add .panel {
   border: 0;
   background: transparent;
   padding: 4px 18px 22px;
 }
 
-.error {
-  border-color: var(--danger);
-  color: var(--danger);
+/* ========== 12. Interaction ========== */
+
+/* shared focus ring */
+a:focus-visible,
+.btn:focus-visible,
+.landing-button:focus-visible,
+.logout-btn:focus-visible,
+.delete-btn:focus-visible,
+.edit-btn:focus-visible,
+.feature-btn:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--crema);
+  outline-offset: 2px;
 }
 
-/* ---------- hover styles: only on devices that truly hover ----------
+/* hover styles: only on devices that truly hover
    (on touch screens, :hover sticks after a tap) */
 @media (hover: hover) {
   .brew-nav a:hover,
@@ -622,50 +769,71 @@ main.center label {
     background: var(--roast);
     color: #fff;
   }
+
   .brew-nav a[aria-current="page"]:hover {
     background: var(--crema);
     color: var(--espresso);
   }
-  .btn:hover {
+
+  .btn:hover,
+  .landing-button:hover {
     background: var(--roast);
   }
+
   .btn[aria-current="page"]:hover {
     background: var(--crema);
   }
+
+  .btn-outline:hover {
+    background: var(--espresso);
+    color: #fff;
+  }
+
   tbody tr:hover > td {
     background: var(--row-hover);
   }
+
   .delete-btn:hover {
     background: var(--danger);
     color: #fff;
   }
-  .edit-btn:hover {
+
+  .edit-btn:hover,
+  .feature-btn:hover,
+  .admin-link a:hover {
     background: var(--roast);
     color: #fff;
   }
 }
 
-/* ---------- touch targets (~44px) ---------- */
+/* touch targets (~44px) */
 @media (pointer: coarse) {
   .brew-nav a,
   .brew-nav .logout-btn,
-  .btn {
+  .btn,
+  .landing-button {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
   }
+
   .delete-btn,
   .edit-btn,
-  .bag .delete-btn {
+  .feature-btn,
+  .admin-link a,
+  .bag-actions button {
     min-height: 40px;
     padding: 0.4rem 0.9rem;
   }
+
   .bag-add summary {
     padding: 18px;
   }
 }
 
-/* ---------- tablet + phone: one thick row per coffee ---------- */
+/* ========== 13. Responsive ========== */
+
+/* tablet + phone: one thick row per coffee */
 @media (max-width: 900px) {
   .bag-grid {
     grid-template-columns: 1fr;
@@ -683,7 +851,22 @@ main.center label {
     padding: 20px 22px;
     border-top: 1px solid var(--line);
     border-left: 10px solid var(--roast);
-    border-radius: 6px 14px 14px 6px;
+    border-radius: 6px var(--radius-lg) var(--radius-lg) 6px;
+  }
+
+  .bag.light {
+    border-top-color: var(--line);
+    border-left-color: var(--light-roast);
+  }
+
+  .bag.medium {
+    border-top-color: var(--line);
+    border-left-color: var(--medium-roast);
+  }
+
+  .bag.dark {
+    border-top-color: var(--line);
+    border-left-color: var(--espresso);
   }
 
   .bag-photo {
@@ -691,30 +874,20 @@ main.center label {
     max-width: 180px;
   }
 
-  .bag.light {
-    border-top-color: var(--line);
-    border-left-color: #d9a441;
-  }
-  .bag.medium {
-    border-top-color: var(--line);
-    border-left-color: #a8683a;
-  }
-  .bag.dark {
-    border-top-color: var(--line);
-    border-left-color: var(--espresso);
-  }
-
   .bag-head {
     grid-area: head;
   }
+
   .bag-meta {
     grid-area: meta;
     font-size: 0.9rem;
   }
+
   .bag-notes {
     grid-area: notes;
     font-size: 0.88rem;
   }
+
   .bag-actions {
     grid-area: actions;
     margin-top: 0;
@@ -725,7 +898,7 @@ main.center label {
   }
 }
 
-/* ---------- phone ---------- */
+/* phone */
 @media (max-width: 600px) {
   body {
     padding-top: 14px;
@@ -740,10 +913,12 @@ main.center label {
     margin-bottom: 40px;
     padding: 12px;
   }
+
   .brew-links,
   .brew-side {
     width: 100%;
   }
+
   .brew-side {
     margin-left: 0;
   }
@@ -752,6 +927,7 @@ main.center label {
   .page-head {
     margin-bottom: 28px;
   }
+
   .page-head::before {
     top: -26px;
     left: -8px;
@@ -763,19 +939,23 @@ main.center label {
   .panel {
     padding: 20px;
   }
+
   .kpi {
     padding: 16px 18px;
   }
+
   .kpi-value {
     font-size: 1.7rem;
   }
 
   /* full-width, easy-to-tap controls */
-  .range-filter .btn {
+  .range-filter .btn,
+  .cta-row .btn {
     flex: 1 1 auto;
     justify-content: center;
     text-align: center;
   }
+
   .form-actions .btn {
     display: flex;
     width: 100%;
@@ -788,16 +968,16 @@ main.center label {
     padding: 12px 14px;
   }
 
-  /* login / new-user table fills the screen with a slightly smaller radius */
+  /* login / new-user table fills the screen */
   form table {
     max-width: 100%;
-    border-radius: 18px;
   }
+
   form th {
     padding: 16px 18px;
   }
 
-  /* coffee card: head + delete on top, details underneath */
+  /* coffee card: head + buttons on top, details underneath */
   .bag {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -808,11 +988,13 @@ main.center label {
     align-items: start;
     padding: 16px;
   }
+
   .bag-meta {
     flex-direction: row;
     flex-wrap: wrap;
     gap: 4px 18px;
   }
+
   .bag-meta dt {
     min-width: 0;
   }
@@ -822,18 +1004,22 @@ main.center label {
   .table-wrap table {
     min-width: 0;
   }
+
   .table-wrap thead {
     position: absolute;
     left: -9999px;
   }
+
   .table-wrap tr {
     display: block;
     padding: 8px 0;
     border-bottom: 2px solid var(--line);
   }
+
   .table-wrap tr:last-child {
     border-bottom: 0;
   }
+
   .table-wrap td {
     display: flex;
     justify-content: space-between;
@@ -843,6 +1029,7 @@ main.center label {
     border: 0;
     text-align: right;
   }
+
   .table-wrap td::before {
     content: attr(data-label);
     flex-shrink: 0;
@@ -851,16 +1038,18 @@ main.center label {
     font-weight: 700;
     text-align: left;
   }
+
   .table-wrap td.empty {
     display: block;
     text-align: center;
   }
+
   .table-wrap td.empty::before {
     content: none;
   }
 }
 
-/* ---------- accessibility ---------- */
+/* ========== 14. Accessibility ========== */
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
