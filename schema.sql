@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS `wp_miniSite` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `wp_miniSite`;
+CREATE DATABASE IF NOT EXISTS `coffee_tracker` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `coffee_tracker`;
 
 CREATE TABLE IF NOT EXISTS `tblUser` (
   `firstName` varchar(255) NOT NULL,
