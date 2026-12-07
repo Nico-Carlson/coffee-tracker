@@ -412,6 +412,21 @@ form tr:last-child > td {
   margin-bottom: 1.5rem;
 }
 
+.admin-link a {
+  display: inline-block;
+  padding: 0.3rem 0.8rem;
+  border: 1px solid #2c1d16;
+  border-radius: 4px;
+  color: #2c1d16;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-link a:hover {
+  background: #2c1d16;
+  color: #faf6ef;
+}
+
 .delete-btn,
 .edit-btn {
   background: none;

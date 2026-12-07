@@ -21,7 +21,7 @@ $activePage = $activePage ?? '';
         <a href="library.php" <?= $activePage === 'library' ? 'aria-current="page"' : '' ?>>Library</a>
         <a href="metrics.php" <?= $activePage === 'metrics' ? 'aria-current="page"' : '' ?>>Metrics</a>
         <?php if (!empty($_SESSION['isAdmin'])): ?>
-            <a href="admin.php" <?= $activePage === 'admin' ? 'aria-current="page"' : '' ?>>Admin</a>
+            <a href="adminUsers.php" <?= $activePage === 'admin' ? 'aria-current="page"' : '' ?>>Admin</a>
         <?php endif; ?>
     </div>
 

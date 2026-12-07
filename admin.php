@@ -102,6 +102,7 @@ require __DIR__ . '/includes/brewNav.php';
 <main>
     <div class="page-head">
         <h1>Admin settings</h1>
+        <p class="admin-link"><a href="adminUsers.php">Manage users</a></p>
         <p>Configure default brew parameters for each brew method.</p>
     </div>
 
