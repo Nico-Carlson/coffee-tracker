@@ -15,7 +15,7 @@ $stmt = $pdo->prepare(
     'SELECT i.mimeType, i.byteSize, i.imageData
      FROM tblCoffeeImage i
      INNER JOIN tblCoffee c ON c.coffeeId = i.coffeeId
-     WHERE i.coffeeId = :coffeeId AND c.userID = :uid'
+     WHERE i.coffeeId = :coffeeId AND (c.userID = :uid OR c.isFeatured = 1)'
 );
 $stmt->execute([
     ':coffeeId' => $coffeeId,
