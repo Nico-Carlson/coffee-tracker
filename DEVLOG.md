@@ -10,7 +10,13 @@
 
 ## Features
 
-- create users, log in/out, add/delete different beans (with optional bag photos), add/edit/delete different brews, view brew history, view brew metrics, admin per-method default settings
+- Users: create account (first name, last name, username, password), log in/out.
+- Personal tracker: add/delete coffees (optional bag photo stored in the
+  database), add/edit/delete brews, brew history, metrics dashboard.
+- Coffee Library: every logged-in user sees the coffees the admin has featured,
+  with a photo and a search by coffee name.
+- Admin: per-method brew defaults, user management (delete users, promote or
+  demote admins), feature/unfeature coffees.
 
 ## How to work with me (instructions for any assistant)
 
@@ -27,20 +33,26 @@
   database or file state.
 - Keep this file current: record context, decisions and gotchas as we go.
 
+
 ## Context
 
 - Purpose: final project for the web programming course ("PHP Mini-Site",
-  theme: Student's Choice, 100 pts). **Final rubric posted 2026-12-03**; see
-  "Rubric compliance" below, which is now the source of truth. 
+  theme: Student's Choice, 100 pts). Rubric posted 2026-12-03; see "Rubric
+  compliance" below.
+- **Submitted 2026-12-07** (all four deliverables). Anything after that date is
+  cleanup only.
 - Instructor requirements seen earlier (still apply): (1) store images in the
   database, (2) an admin sign-in page that lets the admin change certain settings.
 - **Deliverables (4 separate items):**
   1. Source code: all PHP and HTML files, submitted separately (not zipped).
-  2. One `.sql` file: creates the DB and all tables, inserts the five required
-     sample content items (with a real image file), may include an admin account.
-  3. Screenshots of the major pages OR a written walk-through.
-  4. A separate ZIP of the whole project folder (images, CSS, other assets).
-     Do not zip the source files together with it.
+  2. One `.sql` file: creates the DB and all tables, inserts five sample items
+     (with real image files) and an admin account.
+  3. Screenshots of the major pages OR a written walk-through (with the admin
+     credentials; the admin password is not stored in this repo).
+  4. A separate ZIP of the whole project folder.
+- **Grader setup:** import the `.sql` as XAMPP `root` (no password), put the
+  folder in `htdocs`. The shipped `db_connect.php` uses `root`, empty password,
+  database `coffee_tracker`.
 
 ## Environment
 
@@ -50,30 +62,45 @@
 - `~/main-vault/School/Web-Programming/wp` is a symlink to `/opt/lampp/htdocs/wp`,
   a real folder in the new XAMPP install. Nothing needed changing.
 - Database changes are applied by hand in phpMyAdmin from files in
-  `database/migrations/` (numbered, run in order). Regenerate `schema.sql` from
-  the live DB after migrations.
+  `database/migrations/` (numbered, run in order). `schema.sql` is now
+  maintained by hand (it holds the method seed, the admin account and the five
+  featured coffees); a plain `mysqldump --no-data` would drop those, so do not
+  regenerate it from the live DB.
 - LazyVim shows PSR-12 style warnings. Follow them: function braces on their own
   line, braces on every `if`, spaces around operators and after casts.
+- Database name: `coffee_tracker` in `schema.sql`, `README.md` and
+  `db_connect.example.php`. My own local `includes/db_connect.php` still points
+  at `wp_miniSite` (git-ignored, left alone on purpose), so the working copy
+  and the fresh-install copy are two separate databases.
 
 ## Code map
 
-- Root pages: `index`, `login`, `logout`, `newUser`, `coffees`, `newBrew`,
-  `editBrew`, `brewHistory`, `metrics`, `admin`, `image`, `errors`. `delete/`
+- Root pages: `index` (landing), `login`, `logout`, `newUser`, `coffees`,
+  `library`, `newBrew`, `editBrew`, `brewHistory`, `metrics`, `admin` (method
+  defaults), `adminUsers` (user management, the target of the nav's Admin
+  link), `toggleFeatured` (admin POST handler), `image`, `errors`. `delete/`
   holds the two delete handlers. `includes/` holds `db_connect.php`
   (git-ignored; template is `db_connect.example.php`), `auth.php`, `helpers.php`,
   and the nav files (`brewNav.php`, `signInNav.php`).
+- `database/`: `migrations/` (numbered, run by hand), `seeds/DemoSeeder.php`
+  (CLI demo user, 60 brews), `seeds/makeContentSeed.php` (prints the five
+  featured-coffee INSERTs from `database/seed-images/coffee1-5.jpg`),
+  `seed-content.sql` (its output, appended to `schema.sql`).
 - `includes/auth.php`: `requireLogin()`, `requireAdmin()` (checks
   `!empty($_SESSION['isAdmin'])`).
-- `includes/helpers.php`: `post()`, `e()` (escape output, use it for all echo),
-  `parseBrewTime()`, `formatBrewTime()`, `readBrewInput()` (validates the brew
-  form, returns `[params, errors]`), `csrfToken()`, `csrfField()`, `csrfValid()`,
-  `prepareBagImage()` (validates MIME via `finfo`, resizes with GD to <= 1000 px
-  wide, re-encodes JPEG at quality 82, enforces < 900 KB).
-- Tables: `tblUser` (includes `isAdmin`), `tblCoffee` (unique per user + name),
-  `tblMethod` (lookup table with per-method brew defaults), `tblBrew`
-  (`coffeeId` FK to `tblCoffee` `ON DELETE CASCADE`, `methodId` FK to
-  `tblMethod` `ON DELETE RESTRICT`), `tblCoffeeImage` (1:1 `coffeeId` FK to
-  `tblCoffee` `ON DELETE CASCADE`, stores `MEDIUMBLOB`).
+- `includes/helpers.php`: `post()` (trim only, no encoding), `e()` (escape
+  output, use it for all echo), `parseBrewTime()`, `formatBrewTime()`,
+  `readBrewInput()`, `csrfToken()`, `csrfField()`, `csrfValid()`,
+  `prepareBagImage()` (finfo MIME check, GD resize to <= 1000 px, JPEG quality
+  82, < 900 KB).
+- Tables: `tblUser` (includes `isAdmin`), `tblCoffee` (unique per user + name;
+  `isFeatured` TINYINT NOT NULL DEFAULT 0), `tblMethod` (lookup with per-method
+  defaults), `tblBrew` (`coffeeId` FK CASCADE, `methodId` FK RESTRICT),
+  `tblCoffeeImage` (1:1 `coffeeId` FK CASCADE, `MEDIUMBLOB`).
+- Coffee Library design: there is no separate content table. Featured coffees
+  are ordinary `tblCoffee` rows owned by the admin with `isFeatured = 1`.
+  Keyword = `coffeeName`; the two facts = `roaster` and `notes`.
+  `image.php` serves an image if `c.userID = :uid OR c.isFeatured = 1`.
 
 ## Conventions and gotchas
 
@@ -91,6 +118,15 @@
   finished milestone before deleting a branch. Do not merge a schema change
   before the code that uses it works (this was done once: `main` briefly had
   a NOT NULL column the forms did not fill).
+- `post()` only trims. If an apostrophe shows as `&#039;`, the stored data is
+  already encoded (it was a one-off bad row), not a double-escape bug in `e()`.
+- `grep -c INSERT` over-counts in `schema.sql`: each image row's
+  `LAST_INSERT_ID()` contains the word. Use `grep -n "^INSERT"`.
+- A tag and a branch must not share a name: `git push origin --delete <name>`
+  becomes ambiguous. Use `refs/heads/<name>` to delete the branch.
+- The built-in PHP server (`php -S`) runs as me and cannot write XAMPP's
+  session folder. Test with `php -d session.save_path=/tmp -S localhost:8081`
+  or sessions and CSRF checks fail.
 
 ## Workflow notes
 
@@ -107,7 +143,9 @@
   step; merge with `git merge --no-ff -m "<message>" <branch>`; tag
   milestones before deleting the branch. Tags so far:
   `brews-linked-by-coffee-id`, `utf8mb4-schema-cleanup`, `style-security-review`,
-  `csrf-protection`, `brew-methods`, `admin-settings`.
+  `csrf-protection`, `brew-methods`, `admin-settings`, `coffee-images`,
+  `coffee-library`, `schema-fresh-install`, `landing-and-styling`,
+  `database-renamed`.
 - Schema changes go in numbered files in `database/migrations/`, run by hand in
   phpMyAdmin. The matching code must change in the same sitting: do not test
   between the two (a NOT NULL column briefly broke inserts once).
@@ -119,92 +157,46 @@
 
 ## Rubric compliance (final PHP Mini-Site rubric, 100 pts)
 
-| Category (pts) | What the rubric wants | Status / what to do |
-|---|---|---|
-| Theme & landing page (10) | One theme; home page introduces it and links to Create Account, Login and other pages | Check `index.php`: theme intro text, links to `newUser.php`, `login.php` and the content page |
-| Registration (10) | First name, last name, username (email allowed), password; saved in MySQL; no blank fields; no duplicate usernames | Duplicate check and password rules done (`newUser.php`, SQLSTATE `23000`). **Check** that `tblUser` and the form have first name AND last name; add both (migration `011`) if not. Check blank-field errors for every field |
-| Login / logout (10) | Authenticates and routes to the content page; logout ends session, lands on a public page | Done in `login.php`, `logout.php`. **Check** login redirects to the content page and logout lands on a public page |
-| Protected content + access (10) | Only logged-in users see the content page | `requireLogin()` exists. **Check** it is the first thing on the content page and `image.php` |
-| Content item + keyword filter (10) | Each item has a picture, TWO descriptive facts and a keyword; users filter by keyword | **Gap.** `tblCoffee` has a photo but no keyword or two-fact fields, and there is no filter. See "Content model decision" |
-| Admin access (10) | Admin-only access enforced | Done (`isAdmin`, `requireAdmin()`, `admin.php`). **Check** a non-admin gets `errors.php` |
-| Admin actions (10) | Delete users; add, edit and delete content (images, descriptions, keywords). Or add and delete content | **Gap.** `admin.php` only edits per-method brew defaults. Needs user delete plus content add/edit/delete |
-| Database & SQL (5) | Tables well structured; SQL file runs cleanly | Schema is normalized. **Gap:** `schema.sql` is not yet tested on a fresh DB and has no `CREATE DATABASE` |
-| Five pre-loaded items (5) | Five sample items appear right after install, with a real image file | **Gap.** `schema.sql` seeds only the 7 brew methods. `DemoSeeder.php` is a CLI script, so it does not count as part of the `.sql` file |
-| Styling & UX (10) | Some color, basic layout, one or two static theme images | CSS exists (`assets/coffee.css`). **Check** for at least one static theme image (logo or hero) on the landing page; add if missing |
-| Code quality & AI policy (10) | Descriptive variables; clearly commented code; AI use disclosed in comments | **Gap:** audit needed, see "Next steps" 6 |
+Status as of submission. "Not re-checked" means I did not verify it again in
+this log, so do not treat it as confirmed.
 
-### Content model decision (decide before building anything)
-
-The rubric's "content" needs a picture, two facts and a keyword, shown to every
-logged-in user, with admin-managed items. My coffees are per-user and brews are
-personal, so a new grader account would see an empty content page.
-
-- **Option A (small):** add `keyword`, `factOne`, `factTwo` to `tblCoffee`, filter
-  `coffees.php` by keyword, seed the five items under a demo/admin user. Risk:
-  other users still see nothing.
-- **Option B (recommended):** new shared table, e.g. `tblContent` ("Coffee
-  Library"): `contentId`, `title`, `keyword`, `factOne`, `factTwo`, image
-  (`MEDIUMBLOB` + `mimeType`, same pattern as `tblCoffeeImage`). All logged-in
-  users can browse and filter it; only admins add, edit and delete. Personal
-  coffees and brews stay as the extra feature. This matches the rubric's admin
-  and "five items appear immediately" wording most directly.
-- Either way: the image endpoint needs a variant that serves shared content
-  without the `c.userID = :uid` filter (still `requireLogin()`).
-
-### SQL file notes
-
-- Needs `CREATE DATABASE IF NOT EXISTS ...; USE ...;` at the top, all tables
-  (users, content, coffee, brew, method, images) and the method seed.
-- Five sample content rows each with a real image. Insert with `UNHEX('...')`
-  (hex doubles the size) or use `LOAD_FILE` only if the FILE privilege exists.
-  Keep each image around 100 KB or less and use one INSERT per image, because
-  `max_allowed_packet` is 1 MB.
-- Optional admin account: bcrypt hash generated with `password_hash()` in PHP;
-  write the username and password in the walk-through.
-- **Test it for real:** the `nico` user cannot create databases, but XAMPP's
-  `root` can (guess: no password by default). Try
-  `/opt/lampp/bin/mysql -u root < schema.sql` against a fresh database name. This
-  removes the "needs Docker" blocker.
-- Do not use the `--no-data` dump alone: it drops the seed rows (see the
-  `schema-seed-methods` entry).
+| Category (pts) | Status |
+|---|---|
+| Theme & landing page (10) | Done. `index.php` introduces the theme, links to `newUser.php` and `login.php`; the Library is one click after login. |
+| Registration (10) | `tblUser` has first name and last name; duplicate usernames rejected (SQLSTATE `23000`). Blank-field errors for every field: not re-checked. |
+| Login / logout (10) | Done. Login redirect target and logout landing page: not re-checked. |
+| Protected content + access (10) | `requireLogin()` on `library.php` and `image.php`. A full `grep -L "requireLogin\|requireAdmin" *.php` audit was not run. |
+| Content item + keyword filter (10) | Done. Featured coffees with photo, roaster + notes as the two facts, search by coffee name (`LIKE`, bound parameter). |
+| Admin access (10) | `requireAdmin()` on `admin.php`, `adminUsers.php`, `toggleFeatured.php`. Non-admin lands on `errors.php`. |
+| Admin actions (10) | Delete users (not yourself, not the last admin), promote/demote, feature/unfeature coffees, add/delete coffees. **No coffee edit page.** |
+| Database & SQL (5) | `schema.sql` creates `coffee_tracker`, all tables, method seed, admin account. Tested on a fresh database as XAMPP `root`. |
+| Five pre-loaded items (5) | Done. Five featured coffees with real images in `schema.sql`; stored image sizes matched `byteSize`. |
+| Styling & UX (10) | `coffee.css` reorganized and unified; landing page redesigned. **No static theme image** (deliberate: no hero image). |
+| Code quality & AI policy (10) | `makeContentSeed.php` has an AI-assistance comment. A full comment/variable-name audit and disclosure pass was not recorded. The question of how to disclose non-debugging AI help was meant for the instructor. |
 
 ## Status
 
-- [x] Brews linked to coffees by foreign key (`coffeeId`); `coffeeType` dropped
-- [x] New/edit brew, brew history and coffees pages use `coffeeId` (JOINs)
+- [x] Brews linked to coffees by foreign key; `coffeeType` dropped
 - [x] Tables on utf8mb4; PDO connection on utf8mb4 with explicit options
-- [x] `schema.sql` regenerated from the live database
 - [x] Demo-data seeder (`database/seeds/DemoSeeder.php`)
-- [x] Style/security review: all files reviewed (see the 2026-11-09 entry)
+- [x] Style/security review of all files
 - [x] CSRF tokens on every state-changing POST form, plus `SameSite=Lax`
-  (merged, tagged `csrf-protection`, 2026-11-10)
-- [x] Brew methods lookup table, NOT NULL + FK constraint (migrations `006`–`007`),
-  new/edit forms, history Method column, and seeder (merged, tagged `brew-methods`)
-- [x] Admin sign-in + settings page (`isAdmin` on `tblUser`, `requireAdmin()`,
-  per-method defaults on `tblMethod`, dynamic prefill in `newBrew.php`,
-  migrations `008`–`009`; merged, tagged `admin-settings`, 2026-12-02)
-- [x] Images in the DB: `tblCoffeeImage` (migration `010`), `image.php?id=`,
-  `prepareBagImage()` GD resize/compression, `coffees.php` transactional
-  upload and card display (merged, tagged `coffee-images`)
-- [x] `schema.sql` includes `tblCoffeeImage` and seeds the seven brew methods
-- [ ] Replace browser `confirm()` popups with a styled `<dialog>` modal (optional; keep the
-  cascade warning on coffee delete)
-- [ ] `declare(strict_types=1)` after checking callers (optional; PDO ints vs `?int` params)
-- [x] Metrics dashboard: KPI cards, by roast, by coffee, date range filter
-  (by process and charts not done)
-- [ ] Router and repositories (MVC), JSON API, async search (optional, not in rubric)
-- [ ] Docker (PHP 8.5 pinned) and CI with PHPStan and PHP-CS-Fixer (optional, not in
-  rubric; the clean-install test of `schema.sql` is now required, see Next steps 4)
-- [ ] Rubric: shared content table with picture, two facts, keyword (Option B)
-- [ ] Rubric: keyword filter on the content page
-- [ ] Rubric: admin deletes users and adds/edits/deletes content
-- [ ] Rubric: `schema.sql` with CREATE DATABASE, all tables, five sample items with real images, optional admin
-- [ ] Rubric: landing page theme intro and static theme image(s)
-- [ ] Rubric: comment and variable-name audit, AI disclosure comments
-- [ ] Rubric: package the four deliverables
-- [ ] README refresh and new screenshots (`docs/screenshots` are from before
-  the refactor; retake for the rubric's screenshots deliverable). Demo video optional
-- [x] Course rubric checked 2026-12-03 (see Rubric compliance; new tasks are in Next steps)
+- [x] Brew methods lookup table (migrations `006`-`007`)
+- [x] Admin sign-in + per-method defaults (migrations `008`-`009`)
+- [x] Images in the DB (`tblCoffeeImage`, `image.php`, `prepareBagImage()`)
+- [x] Metrics dashboard (by process and charts not done)
+- [x] Featured Coffee Library with name search (migration `011`)
+- [x] Admin user management (`adminUsers.php`)
+- [x] `schema.sql`: `CREATE DATABASE coffee_tracker`, all tables, method seed, admin, five featured coffees; tested on a fresh DB
+- [x] Landing page redesign and unified `coffee.css`
+- [x] Four deliverables assembled and submitted (2026-12-07)
+- [ ] Coffee edit page (rubric allows add + delete, so not required)
+- [ ] Static theme image on the landing page (optional logo)
+- [ ] Comment and variable-name audit; AI disclosure comments in all files
+- [ ] Retake `docs/screenshots` and refresh the README
+- [ ] Replace browser `confirm()` popups with a styled `<dialog>` (optional)
+- [ ] `declare(strict_types=1)` after checking callers (optional)
+- [ ] Router/repositories, JSON API, async search, Docker, CI (optional, not in rubric)
 
 ## Future features
 
@@ -219,45 +211,76 @@ personal, so a new grader account would see an empty content page.
   fixed `ORDER BY` fragment, since column names cannot be bound parameters.
 - Optional: fix or delete the early test brews with implausible `totalSeconds`.
 
-## Next steps (in order)
-
-Rubric items first, by points at risk. One step at a time, as always.
-
-1. **Verify what already exists** (grep or browser): `index.php` links and theme
-   text; first and last name in `newUser.php` and `tblUser`; login redirect target;
-   logout destination; `requireLogin()` placement on every protected page; a
-   static theme image on the landing page.
-2. **Decide the content model** (Option A or B above), then write migration `011`
-   (content table or columns, plus first/last name if missing). Change the code in
-   the same sitting.
-3. **Content page**: show picture, two facts and keyword; add the keyword filter
-   (whitelist or bound parameter; a keyword dropdown built from the DB is simplest).
-4. **Admin page**: delete users (POST, CSRF token, cannot delete yourself or the last
-   admin; cascades remove their data) and add/edit/delete content with image upload
-   (reuse `prepareBagImage()`).
-5. **SQL file**: rebuild `schema.sql` with `CREATE DATABASE`, all tables, method seed,
-   five content items with real images, optional admin. Test on a fresh database
-   as XAMPP `root`; confirm the five items show right after install and the
-   admin login works.
-6. **Quality pass**: every file has a header comment and comments on non-obvious
-   logic; rename short or vague variables; add `// AI assistance used for
-   debugging this section` where AI helped debug. Be honest: if an AI helped with
-   anything beyond debugging (for example the style/security reviews or CSRF
-   design in this log), ask the instructor how to handle it rather than leaving
-   it undisclosed.
-7. **Styling check**: some color, basic layout, one or two static theme images.
-8. **Package the four deliverables**: separate source files; the `.sql`; retaken
-   screenshots of every major page (landing, register, login, content with filter,
-   admin) or a written walk-through (include admin and demo credentials); a
-   separate ZIP of the project folder. Before zipping, make sure `db_connect.php`
-   does not ship real credentials (use a safe local user or tell the grader to copy
-   `db_connect.example.php`), and leave out `.git`.
-9. Only after all of the above: README refresh, optional video, then the optional
-   roadmap (recipes, Docker, CI, router/API).
-
-- New chat: paste this file first, plus the file being edited.
-
 ## Changelog
+
+### 2026-12-07: Submission packaging
+
+- **Staging copy:** `git archive --prefix=coffee-tracker/ HEAD` exports only
+  tracked files, so there is no `.git` and no real `db_connect.php`. Copied
+  `db_connect.example.php` over it with user `root` and an empty password.
+- **Template fix:** the template already used database `coffee_tracker`, which
+  is why `schema.sql` was renamed to match (next entry).
+- **Tested** the staged copy with `php -S localhost:8081`: landing, admin login,
+  Library with search, admin pages, new-user registration and Library photos.
+- **Gotcha:** first run failed with "session_start(): Permission denied" on
+  `/opt/lampp/temp`; `-d session.save_path=/tmp` fixed it. Apache under XAMPP
+  does not have this problem.
+- **Outputs:** loose source files (no `libraryImage.php`), `coffee-tracker.sql`
+  (copy of `schema.sql`), `coffee-tracker.zip` of the project folder.
+- **Submitted.**
+
+### 2026-12-07: Rename database to coffee_tracker (tag `database-renamed`)
+
+- `schema.sql` and `README.md` now say `coffee_tracker`. The DEVLOG entry from
+  2026-11-03 still shows `wp_miniSite`; that is history, left as is.
+- Re-ran the fresh-install test under the new name: five featured coffees and
+  the `admin` user loaded.
+
+### 2026-12-07: Landing page and stylesheet (tag `landing-and-styling`)
+
+- **index.php:** heading with the coffee-ring stain, Create account / Log in
+  buttons, three cards (light, medium and dark top edges copy the coffee-card
+  roast tags), a numbered getting-started list. No hero image by choice.
+- **coffee.css:** reorganized into 14 labeled sections with design tokens.
+  Hard-coded hex colors became variables; six corner radii became three; the
+  delete, edit, feature and admin-link buttons share one small outlined shape;
+  panels directly in `main` get an even gap.
+- **Removed:** `.hero-image`, `.library-search`. **Kept:** `.landing-button`
+  (styled like `.btn`) in case `signInNav.php` uses it.
+
+### 2026-12-07: Admin pages and leftover cleanup
+
+- The nav's Admin link now opens `adminUsers.php`; `admin.php` (method
+  defaults) and `adminUsers.php` link to each other.
+- Deleted `adminContent.php` (unfinished form for a table that never existed)
+  and `libraryImage.php` (served from `tblContent`). The old
+  `011_add_content_table.sql` was also dropped; `tblContent` was never created
+  in the live database, only written into `schema.sql`, and is now removed
+  from it.
+- **Gotcha:** a terminal paste ended up inside the `foreach` line of
+  `makeContentSeed.php`; `php -l` and `sed -n` found it.
+
+### 2026-12-07: Featured Coffee Library (branch `featured-library`, tag `coffee-library`)
+
+- **Decision:** instead of the shared `tblContent` table (old Option B), a
+  featured flag on the admin's own coffees. Less code, same behavior: every
+  logged-in user sees the same set, only the admin chooses it.
+- **Migration `011_add_featured_coffee.sql`:** `tblCoffee.isFeatured`
+  `TINYINT(1) NOT NULL DEFAULT 0` (default 0, so existing inserts kept working).
+- **Code:** `coffees.php` shows Feature/Unfeature to admins;
+  `toggleFeatured.php` flips the flag (`1 - isFeatured`) with
+  `requireAdmin()`, CSRF and `userID = :uid`; `library.php` lists
+  `isFeatured = 1` coffees with a bound `LIKE` search on the name; `image.php`
+  serves featured images to everyone logged in; the nav gained a Library link.
+- **Seed:** `makeContentSeed.php` prints the five featured coffees and their
+  images (owned by the first admin); appended to `schema.sql` after the admin
+  insert so `@adminId` resolves.
+- **Fresh-install test:** loaded `schema.sql` as `root` into a scratch
+  database: 5 featured coffees, the `admin` user, 7 methods, and
+  `LENGTH(imageData)` equal to `byteSize` for every image.
+- **Data fix:** one coffee showed "Trader Joe&#039;s" because the stored value
+  was already HTML-encoded. `post()` and `e()` were fine. Fixed with a one-off
+  `UPDATE ... REPLACE(...)` for that row; no migration needed.
 
 ### 2026-12-03: Final rubric posted
 
